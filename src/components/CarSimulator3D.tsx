@@ -6,21 +6,16 @@ import {
   Camera,
   RotateCcw,
   Wind,
-  ShieldCheck,
-  ShieldAlert,
   ArrowUp,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
-  Maximize2,
   Volume2,
   VolumeX,
-  Gauge,
-  KeyRound,
   AlertTriangle,
-  CheckCircle2,
-  Lock,
-  Unlock
+  Gamepad2,
+  Eye,
+  Lock
 } from 'lucide-react';
 import { Translation, Language } from '../locales.ts';
 
@@ -47,16 +42,56 @@ export default function CarSimulator3D({
   const [currentBac, setCurrentBac] = useState<number>(initialBac);
   const [speed, setSpeed] = useState<number>(0);
   const [isIgnitionUnlocked, setIsIgnitionUnlocked] = useState<boolean>(initialBac < 0.05);
+  const [drunkBypass, setDrunkBypass] = useState<boolean>(false);
   const [cameraMode, setCameraMode] = useState<'chase' | 'cockpit'>('chase');
   const [isBlowing, setIsBlowing] = useState<boolean>(false);
   const [blowCountdown, setBlowCountdown] = useState<number>(0);
-  const [alarmActive, setAlarmActive] = useState<boolean>(initialBac >= 0.05);
-  const [lockoutNotice, setLockoutNotice] = useState<string | null>(
-    initialBac >= 0.05 ? t.simulator.sim3dEngineLocked : null
-  );
+  const [showTouchPad, setShowTouchPad] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 1024;
+    }
+    return false;
+  });
 
-  // Mutable refs for driving physics & 3D loop
-  const inputRef = useRef({
+  const cameraModeRef = useRef<'chase' | 'cockpit'>('chase');
+  const currentBacRef = useRef<number>(initialBac);
+  const drunkBypassRef = useRef<boolean>(false);
+  const soundEnabledRef = useRef<boolean>(soundEnabled);
+
+  useEffect(() => {
+    cameraModeRef.current = cameraMode;
+  }, [cameraMode]);
+
+  useEffect(() => {
+    currentBacRef.current = currentBac;
+  }, [currentBac]);
+
+  useEffect(() => {
+    drunkBypassRef.current = drunkBypass;
+  }, [drunkBypass]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  // Raw real-time inputs
+  const rawInputRef = useRef({
+    forward: false,
+    backward: false,
+    left: false,
+    right: false,
+    brake: false
+  });
+
+  // Delayed input buffer for 350ms drunk input lag
+  const inputQueueRef = useRef<
+    Array<{
+      time: number;
+      state: { forward: boolean; backward: boolean; left: boolean; right: boolean; brake: boolean };
+    }>
+  >([]);
+
+  const effectiveInputRef = useRef({
     forward: false,
     backward: false,
     left: false,
@@ -66,7 +101,7 @@ export default function CarSimulator3D({
 
   const physicsRef = useRef({
     speed: 0,
-    maxSpeed: 38, // ~135 km/h
+    maxSpeed: 38,
     acceleration: 14,
     braking: 28,
     friction: 6,
@@ -86,20 +121,17 @@ export default function CarSimulator3D({
     rearLeftWheel?: THREE.Group;
     rearRightWheel?: THREE.Group;
     sensorLedRing?: THREE.Mesh;
-    headlightLeft?: THREE.SpotLight;
-    headlightRight?: THREE.SpotLight;
     taillightMesh?: THREE.Mesh;
-    cockpitScreenMesh?: THREE.Mesh;
     screenContext?: CanvasRenderingContext2D;
     screenTexture?: THREE.CanvasTexture;
   }>({});
 
-  // Audio synthesizer for engine / lockout
   const audioCtxRef = useRef<AudioContext | null>(null);
 
   const initAudio = () => {
     if (!audioCtxRef.current && typeof window !== 'undefined') {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         audioCtxRef.current = new AudioCtx();
       }
@@ -110,7 +142,7 @@ export default function CarSimulator3D({
   };
 
   const playClick = () => {
-    if (!soundEnabled) return;
+    if (!soundEnabledRef.current) return;
     initAudio();
     if (!audioCtxRef.current) return;
     const osc = audioCtxRef.current.createOscillator();
@@ -126,58 +158,135 @@ export default function CarSimulator3D({
     osc.stop(audioCtxRef.current.currentTime + 0.05);
   };
 
+  // Realistic failed crank ("tık-tık-tık-cıvvv") + relay trip
   const playLockoutSound = () => {
-    if (!soundEnabled) return;
+    if (!soundEnabledRef.current) return;
     initAudio();
     if (!audioCtxRef.current) return;
-    const now = audioCtxRef.current.currentTime;
-    [0, 0.18].forEach((timeOffset) => {
-      const osc = audioCtxRef.current!.createOscillator();
-      const gain = audioCtxRef.current!.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(350, now + timeOffset);
-      osc.frequency.linearRampToValueAtTime(180, now + timeOffset + 0.12);
-      gain.gain.setValueAtTime(0.2, now + timeOffset);
-      gain.gain.exponentialRampToValueAtTime(0.01, now + timeOffset + 0.14);
+    const ctx = audioCtxRef.current;
+    const now = ctx.currentTime;
+
+    // 3 rapid solenoid dead clicks ("tık-tık-tık")
+    [0, 0.09, 0.18].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(1800, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(160, now + offset + 0.035);
+      gain.gain.setValueAtTime(0.24, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.04);
       osc.connect(gain);
-      gain.connect(audioCtxRef.current!.destination);
-      osc.start(now + timeOffset);
-      osc.stop(now + timeOffset + 0.15);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.045);
+    });
+
+    // Brief dying starter whine ("cıvvv") cut off by relay
+    const whine = ctx.createOscillator();
+    const whineGain = ctx.createGain();
+    whine.type = 'sawtooth';
+    whine.frequency.setValueAtTime(220, now + 0.24);
+    whine.frequency.exponentialRampToValueAtTime(55, now + 0.45);
+    whineGain.gain.setValueAtTime(0.14, now + 0.24);
+    whineGain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+    whine.connect(whineGain);
+    whineGain.connect(ctx.destination);
+    whine.start(now + 0.24);
+    whine.stop(now + 0.48);
+
+    // Urgent double lockout alert beep
+    [0.52, 0.7].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(340, now + offset);
+      osc.frequency.linearRampToValueAtTime(210, now + offset + 0.1);
+      gain.gain.setValueAtTime(0.14, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.13);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.14);
     });
   };
 
+  // Realistic rhythmic starter crank -> engine catch & idle rumble
   const playEngineRev = () => {
-    if (!soundEnabled) return;
+    if (!soundEnabledRef.current) return;
     initAudio();
     if (!audioCtxRef.current) return;
-    const osc = audioCtxRef.current.createOscillator();
-    const gain = audioCtxRef.current.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(80, audioCtxRef.current.currentTime);
-    osc.frequency.linearRampToValueAtTime(160, audioCtxRef.current.currentTime + 0.3);
-    osc.frequency.exponentialRampToValueAtTime(90, audioCtxRef.current.currentTime + 0.8);
-    gain.gain.setValueAtTime(0.15, audioCtxRef.current.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtxRef.current.currentTime + 0.8);
-    osc.connect(gain);
-    gain.connect(audioCtxRef.current.destination);
-    osc.start();
-    osc.stop(audioCtxRef.current.currentTime + 0.85);
+    const ctx = audioCtxRef.current;
+    const now = ctx.currentTime;
+
+    // 3 compression crank pulses
+    [0, 0.17, 0.34].forEach((offset) => {
+      const crankOsc = ctx.createOscillator();
+      const crankGain = ctx.createGain();
+      crankOsc.type = 'sawtooth';
+      crankOsc.frequency.setValueAtTime(62, now + offset);
+      crankOsc.frequency.linearRampToValueAtTime(98, now + offset + 0.08);
+      crankOsc.frequency.linearRampToValueAtTime(58, now + offset + 0.14);
+      crankGain.gain.setValueAtTime(0.15, now + offset);
+      crankGain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.15);
+      crankOsc.connect(crankGain);
+      crankGain.connect(ctx.destination);
+      crankOsc.start(now + offset);
+      crankOsc.stop(now + offset + 0.16);
+    });
+
+    // Engine fires up ("vroom") -> settles to idle
+    const revOsc = ctx.createOscillator();
+    const revGain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(360, now + 0.48);
+
+    revOsc.type = 'sawtooth';
+    revOsc.frequency.setValueAtTime(75, now + 0.48);
+    revOsc.frequency.linearRampToValueAtTime(165, now + 0.72);
+    revOsc.frequency.exponentialRampToValueAtTime(68, now + 1.4);
+
+    revGain.gain.setValueAtTime(0.01, now + 0.48);
+    revGain.gain.linearRampToValueAtTime(0.22, now + 0.65);
+    revGain.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+
+    revOsc.connect(filter);
+    filter.connect(revGain);
+    revGain.connect(ctx.destination);
+    revOsc.start(now + 0.48);
+    revOsc.stop(now + 1.5);
+  };
+
+  const pushRawInput = (patch: Partial<typeof rawInputRef.current>) => {
+    Object.assign(rawInputRef.current, patch);
+    const delayMs = drunkBypassRef.current && currentBacRef.current >= 0.05 ? 360 : 0;
+    const snapshot = { ...rawInputRef.current };
+    if (delayMs === 0) {
+      effectiveInputRef.current = snapshot;
+    } else {
+      inputQueueRef.current.push({
+        time: performance.now() + delayMs,
+        state: snapshot
+      });
+    }
   };
 
   // Keyboard listeners
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['ArrowUp', 'KeyW'].includes(e.code)) {
-        inputRef.current.forward = true;
-        if (!physicsRef.current.isUnlocked) {
+        if (!physicsRef.current.isUnlocked && !drunkBypassRef.current) {
           playLockoutSound();
-          setLockoutNotice(t.simulator.sim3dEngineLocked);
         }
+        pushRawInput({ forward: true });
       }
-      if (['ArrowDown', 'KeyS'].includes(e.code)) inputRef.current.backward = true;
-      if (['ArrowLeft', 'KeyA'].includes(e.code)) inputRef.current.left = true;
-      if (['ArrowRight', 'KeyD'].includes(e.code)) inputRef.current.right = true;
-      if (['Space'].includes(e.code)) inputRef.current.brake = true;
+      if (['ArrowDown', 'KeyS'].includes(e.code)) pushRawInput({ backward: true });
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) pushRawInput({ left: true });
+      if (['ArrowRight', 'KeyD'].includes(e.code)) pushRawInput({ right: true });
+      if (['Space'].includes(e.code)) {
+        e.preventDefault();
+        pushRawInput({ brake: true });
+      }
       if (['KeyC'].includes(e.code)) {
         setCameraMode((prev) => (prev === 'chase' ? 'cockpit' : 'chase'));
         playClick();
@@ -185,11 +294,11 @@ export default function CarSimulator3D({
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
-      if (['ArrowUp', 'KeyW'].includes(e.code)) inputRef.current.forward = false;
-      if (['ArrowDown', 'KeyS'].includes(e.code)) inputRef.current.backward = false;
-      if (['ArrowLeft', 'KeyA'].includes(e.code)) inputRef.current.left = false;
-      if (['ArrowRight', 'KeyD'].includes(e.code)) inputRef.current.right = false;
-      if (['Space'].includes(e.code)) inputRef.current.brake = false;
+      if (['ArrowUp', 'KeyW'].includes(e.code)) pushRawInput({ forward: false });
+      if (['ArrowDown', 'KeyS'].includes(e.code)) pushRawInput({ backward: false });
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) pushRawInput({ left: false });
+      if (['ArrowRight', 'KeyD'].includes(e.code)) pushRawInput({ right: false });
+      if (['Space'].includes(e.code)) pushRawInput({ brake: false });
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -198,10 +307,9 @@ export default function CarSimulator3D({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [t]);
+  }, []);
 
-  // Update in-cockpit screen canvas texture
-  const updateCockpitScreen = (unlocked: boolean, bac: number, spd: number) => {
+  const updateCockpitScreen = (unlocked: boolean, bac: number, spd: number, bypass: boolean) => {
     const ctx = partsRef.current.screenContext;
     const tex = partsRef.current.screenTexture;
     if (!ctx || !tex) return;
@@ -209,7 +317,6 @@ export default function CarSimulator3D({
     ctx.fillStyle = '#05070a';
     ctx.fillRect(0, 0, 256, 128);
 
-    // Screen grid line
     ctx.strokeStyle = '#27272a';
     ctx.lineWidth = 1;
     ctx.strokeRect(4, 4, 248, 120);
@@ -219,8 +326,12 @@ export default function CarSimulator3D({
     ctx.fillText('ALCOHOLICAR INTERLOCK MK-1', 12, 24);
 
     ctx.font = '10px monospace';
-    ctx.fillStyle = unlocked ? '#10b981' : '#f97316';
-    ctx.fillText(unlocked ? 'STATUS: UNLOCKED' : 'STATUS: RELAY CUT OFF', 12, 44);
+    ctx.fillStyle = bypass ? '#ef4444' : unlocked ? '#10b981' : '#f97316';
+    ctx.fillText(
+      bypass ? 'MODE: IMPAIRED BYPASS!' : unlocked ? 'STATUS: UNLOCKED' : 'STATUS: RELAY CUT OFF',
+      12,
+      44
+    );
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 18px monospace';
@@ -230,20 +341,24 @@ export default function CarSimulator3D({
     ctx.font = '10px monospace';
     ctx.fillText(`SPEED: ${Math.round(spd * 3.6)} KM/H`, 12, 92);
 
-    ctx.fillStyle = unlocked ? '#059669' : '#dc2626';
+    ctx.fillStyle = bypass ? '#b91c1c' : unlocked ? '#059669' : '#dc2626';
     ctx.fillRect(12, 102, 232, 14);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 9px monospace';
-    ctx.fillText(unlocked ? 'STARTER RELAY CLOSED · SAFE' : 'STARTER MOTOR IS DISABLED', 16, 112);
+    ctx.fillText(
+      bypass ? 'WARNING: +360MS STEERING LAG' : unlocked ? 'STARTER RELAY CLOSED · SAFE' : 'STARTER MOTOR IS DISABLED',
+      16,
+      112
+    );
 
     tex.needsUpdate = true;
   };
 
-  // Perform a 3D breathalyzer re-test
   const trigger3dTest = (targetBac: number) => {
     if (isBlowing) return;
     setIsBlowing(true);
     setBlowCountdown(3);
+    setDrunkBypass(false);
     playClick();
 
     let count = 3;
@@ -259,18 +374,16 @@ export default function CarSimulator3D({
         const safe = targetBac < 0.05;
         setIsIgnitionUnlocked(safe);
         physicsRef.current.isUnlocked = safe;
+        effectiveInputRef.current = { ...rawInputRef.current };
+        inputQueueRef.current = [];
 
         if (safe) {
-          setAlarmActive(false);
-          setLockoutNotice(null);
           playEngineRev();
           if (partsRef.current.sensorLedRing) {
             (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).color.set('#10b981');
             (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).emissive.set('#059669');
           }
         } else {
-          setAlarmActive(true);
-          setLockoutNotice(t.simulator.sim3dEngineLocked);
           playLockoutSound();
           if (partsRef.current.sensorLedRing) {
             (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).color.set('#f97316');
@@ -278,15 +391,27 @@ export default function CarSimulator3D({
           }
         }
       }
-    }, 700);
+    }, 650);
   };
 
-  // Setup Three.js Scene, Camera, Procedural Car & World
+  const toggleDrunkBypass = () => {
+    const next = !drunkBypass;
+    setDrunkBypass(next);
+    drunkBypassRef.current = next;
+    physicsRef.current.isUnlocked = next || currentBac < 0.05;
+    inputQueueRef.current = [];
+    if (next) {
+      playEngineRev();
+    } else {
+      playLockoutSound();
+    }
+  };
+
+  // Setup Three.js Scene ONCE (uses cameraModeRef so switching camera has 0ms lag!)
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    // Detect software GL
     const isSoftwareGl = (() => {
       const gl = document.createElement('canvas').getContext('webgl2');
       if (!gl) return true;
@@ -297,12 +422,10 @@ export default function CarSimulator3D({
       return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
     })();
 
-    // Scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#07090e');
     scene.fog = new THREE.FogExp2('#07090e', 0.015);
 
-    // Renderer
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
       powerPreference: 'high-performance'
@@ -316,20 +439,12 @@ export default function CarSimulator3D({
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(renderer.domElement);
 
-    // Mandatory PMREM Environment Map
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     pmremGenerator.dispose();
 
-    // Camera
-    const camera = new THREE.PerspectiveCamera(
-      55,
-      container.clientWidth / container.clientHeight,
-      0.1,
-      600
-    );
+    const camera = new THREE.PerspectiveCamera(55, container.clientWidth / container.clientHeight, 0.1, 600);
 
-    // Lighting: Key, Fill, Hemisphere
     const hemiLight = new THREE.HemisphereLight('#60a5fa', '#18181b', 0.45);
     scene.add(hemiLight);
 
@@ -349,35 +464,23 @@ export default function CarSimulator3D({
     }
     scene.add(dirLight);
 
-    // --- PROCEDURAL TRACK & ENVIRONMENT ---
-    // Ground plane (Asphalt)
     const groundGeo = new THREE.PlaneGeometry(800, 800);
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: '#0e1117',
-      roughness: 0.85,
-      metalness: 0.1
-    });
+    const groundMat = new THREE.MeshStandardMaterial({ color: '#0e1117', roughness: 0.85, metalness: 0.1 });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Main Test Runway Track (Straight highway loop with curbs)
     const roadLength = 700;
     const roadWidth = 16;
     const roadGeo = new THREE.PlaneGeometry(roadWidth, roadLength);
-    const roadMat = new THREE.MeshStandardMaterial({
-      color: '#12141a',
-      roughness: 0.65,
-      metalness: 0.2
-    });
+    const roadMat = new THREE.MeshStandardMaterial({ color: '#12141a', roughness: 0.65, metalness: 0.2 });
     const road = new THREE.Mesh(roadGeo, roadMat);
     road.rotation.x = -Math.PI / 2;
-    road.position.y = 0.02; // Offset to prevent Z-fighting
+    road.position.y = 0.02;
     road.receiveShadow = true;
     scene.add(road);
 
-    // Dashed center line markings
     const dashGroup = new THREE.Group();
     const roadStripeGeo = new THREE.PlaneGeometry(0.3, 5);
     const roadStripeMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
@@ -389,7 +492,6 @@ export default function CarSimulator3D({
     }
     scene.add(dashGroup);
 
-    // Outer white lane borders
     const borderGeo = new THREE.PlaneGeometry(0.25, roadLength);
     const borderMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     const leftBorder = new THREE.Mesh(borderGeo, borderMat);
@@ -402,7 +504,6 @@ export default function CarSimulator3D({
     rightBorder.position.set(roadWidth / 2 - 0.8, 0.03, 0);
     scene.add(rightBorder);
 
-    // Street Lamps alongside track
     const lampGeo = new THREE.CylinderGeometry(0.08, 0.12, 8, 8);
     const lampMat = new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.8, roughness: 0.3 });
     const lampArmGeo = new THREE.BoxGeometry(2.5, 0.1, 0.1);
@@ -429,7 +530,6 @@ export default function CarSimulator3D({
       });
     }
 
-    // Distant architecture / silhouettes
     const buildingMat = new THREE.MeshStandardMaterial({ color: '#090b10', roughness: 0.9 });
     for (let i = 0; i < 40; i++) {
       const h = 20 + Math.random() * 45;
@@ -442,23 +542,16 @@ export default function CarSimulator3D({
       scene.add(bMesh);
     }
 
-    // --- PROCEDURAL 10-PART COMPOSITE SPORTS CAR ---
     const car = new THREE.Group();
 
-    // 1. Lower Main Chassis
     const bodyGeo = new THREE.BoxGeometry(2.0, 0.55, 4.4);
-    const carPaintMat = new THREE.MeshStandardMaterial({
-      color: '#18181b', // Obsidian sports finish
-      metalness: 0.85,
-      roughness: 0.2
-    });
+    const carPaintMat = new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.85, roughness: 0.2 });
     const bodyMesh = new THREE.Mesh(bodyGeo, carPaintMat);
     bodyMesh.position.y = 0.55;
     bodyMesh.castShadow = true;
     bodyMesh.receiveShadow = true;
     car.add(bodyMesh);
 
-    // Front aerodynamic splitter
     const splitterGeo = new THREE.BoxGeometry(2.05, 0.1, 0.8);
     const splitterMat = new THREE.MeshStandardMaterial({ color: '#09090b', metalness: 0.5, roughness: 0.5 });
     const splitter = new THREE.Mesh(splitterGeo, splitterMat);
@@ -466,19 +559,13 @@ export default function CarSimulator3D({
     splitter.castShadow = true;
     car.add(splitter);
 
-    // 2. Greenhouse / Cockpit Cabin
     const cabinGeo = new THREE.BoxGeometry(1.65, 0.55, 2.2);
-    const cabinMat = new THREE.MeshStandardMaterial({
-      color: '#09090b',
-      metalness: 0.8,
-      roughness: 0.15
-    });
+    const cabinMat = new THREE.MeshStandardMaterial({ color: '#09090b', metalness: 0.8, roughness: 0.15 });
     const cabinMesh = new THREE.Mesh(cabinGeo, cabinMat);
     cabinMesh.position.set(0, 1.05, 0.1);
     cabinMesh.castShadow = true;
     car.add(cabinMesh);
 
-    // Windshield (Front glass)
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: '#1e293b',
       metalness: 0.9,
@@ -492,14 +579,12 @@ export default function CarSimulator3D({
     windshield.rotation.x = -0.35;
     car.add(windshield);
 
-    // 3. In-Cabin Dashboard & Steering Wheel
     const dashGeo = new THREE.BoxGeometry(1.5, 0.25, 0.45);
     const dashMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.8 });
     const dashMesh = new THREE.Mesh(dashGeo, dashMat);
     dashMesh.position.set(0, 0.92, -0.65);
     car.add(dashMesh);
 
-    // Steering wheel (Torus)
     const wheelTorusGeo = new THREE.TorusGeometry(0.18, 0.025, 12, 24);
     const wheelTorusMat = new THREE.MeshStandardMaterial({ color: '#27272a', roughness: 0.4 });
     const steeringWheel = new THREE.Mesh(wheelTorusGeo, wheelTorusMat);
@@ -508,7 +593,6 @@ export default function CarSimulator3D({
     car.add(steeringWheel);
     partsRef.current.steeringWheel = steeringWheel;
 
-    // 4. Center Console Screen (AlcoholiCar UI)
     const screenCanvas = document.createElement('canvas');
     screenCanvas.width = 256;
     screenCanvas.height = 128;
@@ -524,9 +608,7 @@ export default function CarSimulator3D({
     screenMesh.position.set(0, 0.96, -0.48);
     screenMesh.rotation.x = -0.2;
     car.add(screenMesh);
-    partsRef.current.cockpitScreenMesh = screenMesh;
 
-    // 5. AlcoholiCar Hardware Interlock Device Mounted on Dash
     const alcDeviceGeo = new THREE.BoxGeometry(0.16, 0.1, 0.06);
     const alcDeviceMat = new THREE.MeshStandardMaterial({ color: '#09090b', roughness: 0.5, metalness: 0.5 });
     const alcDevice = new THREE.Mesh(alcDeviceGeo, alcDeviceMat);
@@ -534,7 +616,6 @@ export default function CarSimulator3D({
     alcDevice.rotation.x = -0.15;
     car.add(alcDevice);
 
-    // LED Status Halo Ring on AlcoholiCar Device
     const ledRingGeo = new THREE.TorusGeometry(0.025, 0.007, 8, 16);
     const ledRingMat = new THREE.MeshStandardMaterial({
       color: initialBac < 0.05 ? '#10b981' : '#f97316',
@@ -547,10 +628,8 @@ export default function CarSimulator3D({
     car.add(ledRing);
     partsRef.current.sensorLedRing = ledRing;
 
-    // 6. Wheels (Front & Rear with Rims and Brake Calipers)
     const createWheel = () => {
       const wGroup = new THREE.Group();
-      // Rubber tire
       const tireGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 20);
       const tireMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.9 });
       const tire = new THREE.Mesh(tireGeo, tireMat);
@@ -558,14 +637,12 @@ export default function CarSimulator3D({
       tire.castShadow = true;
       wGroup.add(tire);
 
-      // Alloy Rim
       const rimGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.29, 12);
       const rimMat = new THREE.MeshStandardMaterial({ color: '#a1a1aa', metalness: 0.9, roughness: 0.2 });
       const rim = new THREE.Mesh(rimGeo, rimMat);
       rim.rotation.z = Math.PI / 2;
       wGroup.add(rim);
 
-      // Brake caliper
       const calGeo = new THREE.BoxGeometry(0.08, 0.16, 0.14);
       const calMat = new THREE.MeshStandardMaterial({ color: '#ea580c', metalness: 0.5, roughness: 0.3 });
       const caliper = new THREE.Mesh(calGeo, calMat);
@@ -595,34 +672,27 @@ export default function CarSimulator3D({
     car.add(rrWheel);
     partsRef.current.rearRightWheel = rrWheel;
 
-    // 7. Headlights (Mesh + Real Spotlights)
     const headlightMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
     const hlGeo = new THREE.BoxGeometry(0.35, 0.12, 0.1);
-
     const leftHl = new THREE.Mesh(hlGeo, headlightMat);
     leftHl.position.set(-0.75, 0.55, -2.18);
     car.add(leftHl);
-
     const rightHl = new THREE.Mesh(hlGeo, headlightMat);
     rightHl.position.set(0.75, 0.55, -2.18);
     car.add(rightHl);
 
-    // Dynamic front spotlights
     const spotLeft = new THREE.SpotLight('#fef08a', 2.5, 60, Math.PI / 7, 0.4);
     spotLeft.position.set(-0.75, 0.6, -2.2);
     spotLeft.target.position.set(-0.75, 0, -20);
     car.add(spotLeft);
     car.add(spotLeft.target);
-    partsRef.current.headlightLeft = spotLeft;
 
     const spotRight = new THREE.SpotLight('#fef08a', 2.5, 60, Math.PI / 7, 0.4);
     spotRight.position.set(0.75, 0.6, -2.2);
     spotRight.target.position.set(0.75, 0, -20);
     car.add(spotRight);
     car.add(spotRight.target);
-    partsRef.current.headlightRight = spotRight;
 
-    // 8. Taillights (Red LED Strip)
     const tailMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
     const tailGeo = new THREE.BoxGeometry(1.85, 0.08, 0.05);
     const tailMesh = new THREE.Mesh(tailGeo, tailMat);
@@ -630,13 +700,8 @@ export default function CarSimulator3D({
     car.add(tailMesh);
     partsRef.current.taillightMesh = tailMesh;
 
-    // 9. Contact Shadow Plane Grounding
     const contactShadowGeo = new THREE.PlaneGeometry(2.4, 4.8);
-    const contactShadowMat = new THREE.MeshBasicMaterial({
-      color: '#000000',
-      transparent: true,
-      opacity: 0.55
-    });
+    const contactShadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.55 });
     const contactShadow = new THREE.Mesh(contactShadowGeo, contactShadowMat);
     contactShadow.rotation.x = -Math.PI / 2;
     contactShadow.position.y = 0.03;
@@ -645,34 +710,35 @@ export default function CarSimulator3D({
     scene.add(car);
     partsRef.current.carGroup = car;
 
-    // Initial render of screen
-    updateCockpitScreen(initialBac < 0.05, initialBac, 0);
+    updateCockpitScreen(initialBac < 0.05, initialBac, 0, false);
 
-    // Animation Loop with Clock
     const clock = new THREE.Clock();
     let frameId = 0;
+    let totalTime = 0;
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.1);
+      totalTime += delta;
+
+      // Flush delayed drunk-input queue
+      const now = performance.now();
+      while (inputQueueRef.current.length > 0 && inputQueueRef.current[0].time <= now) {
+        effectiveInputRef.current = inputQueueRef.current.shift()!.state;
+      }
 
       const p = physicsRef.current;
-      const inp = inputRef.current;
+      const inp = effectiveInputRef.current;
+      const isDrunkActive = drunkBypassRef.current && currentBacRef.current >= 0.05;
 
-      // DRIVING PHYSICS
-      // Can only accelerate if ignition is unlocked!
       if (p.isUnlocked) {
         if (inp.forward) {
           p.speed = Math.min(p.speed + p.acceleration * delta, p.maxSpeed);
         } else if (inp.backward) {
           p.speed = Math.max(p.speed - p.braking * 0.5 * delta, -p.maxSpeed * 0.3);
         } else {
-          // Friction decay
-          if (p.speed > 0) {
-            p.speed = Math.max(0, p.speed - p.friction * delta);
-          } else if (p.speed < 0) {
-            p.speed = Math.min(0, p.speed + p.friction * delta);
-          }
+          if (p.speed > 0) p.speed = Math.max(0, p.speed - p.friction * delta);
+          else if (p.speed < 0) p.speed = Math.min(0, p.speed + p.friction * delta);
         }
 
         if (inp.brake) {
@@ -680,52 +746,46 @@ export default function CarSimulator3D({
           else if (p.speed < 0) p.speed = Math.min(0, p.speed + p.braking * delta);
         }
       } else {
-        // Locked: friction brings speed to dead zero quickly
         if (p.speed > 0) p.speed = Math.max(0, p.speed - p.braking * delta);
       }
 
-      // Steering
       const targetSteer = inp.left ? p.maxSteer : inp.right ? -p.maxSteer : 0;
-      p.steerAngle = THREE.MathUtils.damp(p.steerAngle, targetSteer, 8, delta);
+      p.steerAngle = THREE.MathUtils.damp(p.steerAngle, targetSteer, isDrunkActive ? 3.5 : 8, delta);
 
-      // Update heading & position
+      // Subtle drunk lateral drift when moving
+      const driftBias = isDrunkActive && Math.abs(p.speed) > 1 ? Math.sin(totalTime * 1.3) * 0.14 : 0;
+
       if (Math.abs(p.speed) > 0.1) {
         const turnMult = p.speed > 0 ? 1 : -1;
-        p.carHeading += (p.steerAngle * (p.speed / p.maxSpeed) * 1.5 * delta) * turnMult;
+        p.carHeading += ((p.steerAngle + driftBias) * (p.speed / p.maxSpeed) * 1.5 * delta) * turnMult;
       }
 
       p.carX -= Math.sin(p.carHeading) * p.speed * delta;
       p.carZ -= Math.cos(p.carHeading) * p.speed * delta;
 
-      // Wrap around track boundaries so user never falls off
       if (p.carZ < -roadLength / 2) p.carZ = roadLength / 2;
       if (p.carZ > roadLength / 2) p.carZ = -roadLength / 2;
       p.carX = Math.max(-roadWidth / 2 + 1.2, Math.min(roadWidth / 2 - 1.2, p.carX));
 
-      // Apply to 3D car mesh
       if (car) {
         car.position.set(p.carX, 0, p.carZ);
         car.rotation.y = p.carHeading;
 
-        // Front wheels steering angle
         if (partsRef.current.frontLeftWheel && partsRef.current.frontRightWheel) {
           partsRef.current.frontLeftWheel.rotation.y = p.steerAngle;
           partsRef.current.frontRightWheel.rotation.y = p.steerAngle;
         }
 
-        // Wheel rolling rotation proportional to speed
         const wheelRollDelta = (p.speed / 0.36) * delta;
         if (partsRef.current.frontLeftWheel) partsRef.current.frontLeftWheel.children[0].rotation.x += wheelRollDelta;
         if (partsRef.current.frontRightWheel) partsRef.current.frontRightWheel.children[0].rotation.x += wheelRollDelta;
         if (partsRef.current.rearLeftWheel) partsRef.current.rearLeftWheel.children[0].rotation.x += wheelRollDelta;
         if (partsRef.current.rearRightWheel) partsRef.current.rearRightWheel.children[0].rotation.x += wheelRollDelta;
 
-        // Steering wheel interior rotation
         if (partsRef.current.steeringWheel) {
           partsRef.current.steeringWheel.rotation.z = -p.steerAngle * 2.5;
         }
 
-        // Taillight brake flare
         if (partsRef.current.taillightMesh) {
           (partsRef.current.taillightMesh.material as THREE.MeshBasicMaterial).color.set(
             inp.brake ? '#ff2222' : '#7f1d1d'
@@ -733,38 +793,40 @@ export default function CarSimulator3D({
         }
       }
 
-      // Camera positioning (Chase vs Cockpit)
-      if (cameraMode === 'chase') {
+      // Camera positioning + Drunk Camera Sway
+      const swayRoll = isDrunkActive ? Math.sin(totalTime * 1.8) * 0.085 : 0;
+      const swayX = isDrunkActive ? Math.cos(totalTime * 1.4) * 0.35 : 0;
+
+      if (cameraModeRef.current === 'chase') {
         const idealOffset = new THREE.Vector3(
-          Math.sin(p.carHeading) * 7.5,
-          3.2,
+          Math.sin(p.carHeading) * 7.5 + swayX,
+          3.2 + (isDrunkActive ? Math.sin(totalTime * 2.3) * 0.15 : 0),
           Math.cos(p.carHeading) * 7.5
         );
         camera.position.lerp(
           new THREE.Vector3(p.carX + idealOffset.x, idealOffset.y, p.carZ + idealOffset.z),
-          0.1
+          0.12
         );
         camera.lookAt(p.carX, 1.2, p.carZ);
+        camera.rotation.z += swayRoll;
       } else {
-        // Cockpit Camera: Inside cabin looking forward over dashboard
         const cockpitPos = new THREE.Vector3(
           p.carX - Math.sin(p.carHeading) * 0.35 - Math.cos(p.carHeading) * 0.35,
           1.15,
           p.carZ - Math.cos(p.carHeading) * 0.35 + Math.sin(p.carHeading) * 0.35
         );
         camera.position.copy(cockpitPos);
-
         const lookTarget = new THREE.Vector3(
-          p.carX - Math.sin(p.carHeading) * 15,
-          1.0,
+          p.carX - Math.sin(p.carHeading) * 15 + swayX * 2,
+          1.0 + (isDrunkActive ? Math.sin(totalTime * 2.1) * 0.25 : 0),
           p.carZ - Math.cos(p.carHeading) * 15
         );
         camera.lookAt(lookTarget);
+        camera.rotation.z += swayRoll * 1.25;
       }
 
-      // Update cockpit screen every few frames
-      if (Math.random() < 0.2) {
-        updateCockpitScreen(p.isUnlocked, currentBac, p.speed);
+      if (Math.random() < 0.25) {
+        updateCockpitScreen(p.isUnlocked, currentBacRef.current, p.speed, isDrunkActive);
       }
 
       setSpeed(p.speed);
@@ -791,7 +853,7 @@ export default function CarSimulator3D({
       groundGeo.dispose();
       groundMat.dispose();
     };
-  }, [cameraMode]);
+  }, []);
 
   const resetCarPosition = () => {
     physicsRef.current.carX = 0;
@@ -801,59 +863,115 @@ export default function CarSimulator3D({
     playClick();
   };
 
+  const isImpairedShaderActive = drunkBypass && currentBac >= 0.05;
+
+  const localized3D = {
+    tr: {
+      touchLabel: 'Dokunmatik',
+      bypassBtn: 'AlcoholiCar Olmasaydı? (Sarhoş Sürüşü Gör)',
+      reLockBtn: 'AlcoholiCar Kilidini Geri Aç (Güvenli Mod)',
+      shaderBanner: 'FARKINDALIK MODU AKTİF: Tünel Görüşü · Renk Kayması · +360ms Refleks Gecikmesi',
+      lockedDesc: 'AlcoholiCar marş rölesi AÇIK (kesik). Gaz pedalı tepkisiz.',
+      gas: 'GAZ',
+      rev: 'GERİ',
+      brake: 'FREN'
+    },
+    en: {
+      touchLabel: 'Touch HUD',
+      bypassBtn: 'What if Bypassed? (Feel Drunk Driving)',
+      reLockBtn: 'Re-Engage AlcoholiCar Lockout',
+      shaderBanner: 'AWARENESS MODE: Tunnel Vision · Chromatic Shift · +360ms Steering Lag',
+      lockedDesc: 'AlcoholiCar starter relay is OPEN. Gas pedal is unresponsive.',
+      gas: 'GAS',
+      rev: 'REV',
+      brake: 'BRAKE'
+    },
+    de: {
+      touchLabel: 'Touch',
+      bypassBtn: 'Ohne Sperre? (Alkoholfahrt testen)',
+      reLockBtn: 'AlcoholiCar Zündsperre aktivieren',
+      shaderBanner: 'WARNEFFEKT AKTIV: Tunnelblick · Farbverschiebung · +360ms Verzögerung',
+      lockedDesc: 'Das Starterrelais ist OFFEN. Gaspedal reagiert nicht.',
+      gas: 'GAS',
+      rev: 'RÜCK',
+      brake: 'BREMSE'
+    }
+  }[lang];
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex flex-col font-mono text-zinc-100 animate-fadeIn">
+    <div className="fixed inset-0 z-50 bg-[#111215] flex flex-col font-sans text-[#e4e5e9] animate-fadeIn">
       
       {/* 3D Top Header Bar */}
-      <div className="h-14 border-b border-zinc-800 bg-zinc-950/90 px-4 sm:px-6 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-700 flex items-center justify-center text-orange-400 font-bold text-xs">
+      <div className="h-14 border-b border-white/10 bg-[#111215] px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-[#1c1e24] border border-white/10 flex items-center justify-center text-[#e8590c] font-display font-bold text-xs shrink-0">
             3D
           </div>
-          <div>
-            <div className="font-bold text-sm text-white flex items-center gap-2">
-              <span>{t.simulator.sim3dModalTitle}</span>
-              <span className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold ${
-                isIgnitionUnlocked ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-orange-950 text-orange-300 border border-orange-800'
+          <div className="min-w-0">
+            <div className="font-semibold text-xs sm:text-sm text-white flex items-center gap-2.5 truncate font-display">
+              <span className="truncate">{t.simulator.sim3dModalTitle}</span>
+              <span className={`hidden md:inline text-xs font-medium shrink-0 ${
+                isImpairedShaderActive
+                  ? 'text-[#ff922b]'
+                  : isIgnitionUnlocked
+                  ? 'text-[#69db7c]'
+                  : 'text-[#ff922b]'
               }`}>
-                {isIgnitionUnlocked ? 'UNLOCKED · IGNITION ARMED' : 'LOCKED · RELAY CUT OFF'}
+                · {isImpairedShaderActive
+                  ? 'Bypass & Algı Kaybı Aktif'
+                  : isIgnitionUnlocked
+                  ? 'Marş Açık'
+                  : 'Terminal 50 Kilitli'}
               </span>
             </div>
-            <div className="text-[11px] text-zinc-400 hidden sm:block">
+            <div className="text-[11px] text-zinc-400 hidden lg:block truncate">
               {t.simulator.sim3dModalSubtitle}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Sound Toggle */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowTouchPad(!showTouchPad)}
+            className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+              showTouchPad
+                ? 'bg-[#e8590c]/15 border-[#e8590c] text-[#ff922b]'
+                : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:text-white'
+            }`}
+            title={localized3D.touchLabel}
+          >
+            <Gamepad2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{localized3D.touchLabel}</span>
+          </button>
+
           <button
             type="button"
             onClick={onToggleSound}
-            className="p-2 rounded bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white text-xs"
-            title={soundEnabled ? "Audio On" : "Audio Muted"}
+            className="p-2 rounded-lg bg-[#1c1e24] border border-white/10 text-zinc-300 hover:text-white text-xs"
+            title={soundEnabled ? 'Audio On' : 'Audio Muted'}
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-orange-400" /> : <VolumeX className="w-4 h-4" />}
+            {soundEnabled ? <Volume2 className="w-4 h-4 text-[#e8590c]" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
-          {/* Camera Switcher Button */}
           <button
             type="button"
             onClick={() => {
               setCameraMode((prev) => (prev === 'chase' ? 'cockpit' : 'chase'));
               playClick();
             }}
-            className="px-3 py-1.5 rounded bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 text-xs flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-lg bg-[#1c1e24] border border-white/10 hover:border-white/25 text-zinc-200 text-xs font-medium flex items-center gap-1.5"
           >
-            <Camera className="w-3.5 h-3.5 text-orange-400" />
-            <span>{cameraMode === 'chase' ? t.simulator.sim3dCockpit : t.simulator.sim3dChase}</span>
+            <Camera className="w-3.5 h-3.5 text-[#e8590c]" />
+            <span className="hidden sm:inline">
+              {cameraMode === 'chase' ? t.simulator.sim3dCockpit : t.simulator.sim3dChase}
+            </span>
           </button>
 
-          {/* Close / Exit 3D View */}
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+            className="p-2 rounded-lg bg-[#1c1e24] border border-white/10 hover:bg-[#252830] text-zinc-300 hover:text-white"
             title={t.simulator.sim3dClose}
           >
             <X className="w-5 h-5" />
@@ -863,147 +981,228 @@ export default function CarSimulator3D({
 
       {/* Main 3D Canvas Area */}
       <div className="relative flex-1 w-full h-full overflow-hidden">
-        <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+        <div
+          ref={mountRef}
+          className={`w-full h-full cursor-grab active:cursor-grabbing transition-all ${
+            isImpairedShaderActive ? 'drunk-vision-canvas' : ''
+          }`}
+        />
+
+        {/* Drunk Driving Post-Processing Overlay */}
+        {isImpairedShaderActive && (
+          <>
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at center, transparent 28%, rgba(17, 18, 21, 0.58) 68%, rgba(0, 0, 0, 0.94) 100%)'
+              }}
+            />
+            <div
+              className="pointer-events-none absolute inset-0 mix-blend-screen opacity-40"
+              style={{
+                boxShadow: 'inset 10px 0 36px rgba(232, 89, 12, 0.55), inset -10px 0 36px rgba(245, 158, 11, 0.5)'
+              }}
+            />
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-xl bg-[#111215]/95 border border-[#e8590c] text-[#ff922b] text-xs font-medium flex items-center gap-3 max-w-xl w-[92%] sm:w-auto justify-between">
+              <span className="flex items-center gap-2">
+                <Eye className="w-4 h-4 text-[#e8590c] shrink-0 animate-pulse" />
+                <span>{localized3D.shaderBanner}</span>
+              </span>
+              <button
+                type="button"
+                onClick={toggleDrunkBypass}
+                className="px-3 py-1 rounded-lg bg-zinc-100 text-[#111215] text-xs font-semibold shrink-0 hover:bg-white"
+              >
+                <Lock className="w-3 h-3 inline mr-1" />
+                {localized3D.reLockBtn}
+              </button>
+            </div>
+          </>
+        )}
 
         {/* In-Cockpit / On-HUD Diagnostic Overlay */}
-        <div className="absolute top-4 left-4 p-3.5 rounded bg-zinc-950/85 backdrop-blur-md border border-zinc-800 text-xs font-mono space-y-2 pointer-events-none max-w-xs shadow-xl">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-1.5 text-zinc-400">
-            <span>TELEMETRY BUS</span>
-            <span className={isIgnitionUnlocked ? 'text-emerald-400' : 'text-orange-500'}>
-              {isIgnitionUnlocked ? '12V SOLENOID: ENGAGED' : '12V SOLENOID: CUT'}
+        <div className="absolute top-4 left-4 p-3.5 rounded-xl bg-[#111215]/90 border border-white/10 text-xs space-y-2 pointer-events-none max-w-[235px] sm:max-w-xs">
+          <div className="flex items-center justify-between border-b border-white/10 pb-1.5 text-[11px] text-zinc-400">
+            <span>Sürüş Verileri</span>
+            <span className={isImpairedShaderActive ? 'text-[#e8590c] font-semibold' : isIgnitionUnlocked ? 'text-[#37b24d] font-semibold' : 'text-[#e8590c] font-semibold'}>
+              {isImpairedShaderActive ? 'Bypass Aktif' : isIgnitionUnlocked ? 'Marş Açık' : 'Marş Kilitli'}
             </span>
           </div>
 
           <div className="flex items-baseline justify-between">
-            <span className="text-zinc-400">{t.simulator.sim3dSpeed}:</span>
-            <span className="text-2xl font-extrabold text-white tabular-nums">
-              {Math.round(speed * 3.6)} <span className="text-xs font-normal text-zinc-500">km/h</span>
+            <span className="text-zinc-400 text-xs">{t.simulator.sim3dSpeed}</span>
+            <span className="text-xl sm:text-2xl font-display font-bold text-white tabular-nums">
+              {Math.round(speed * 3.6)} <span className="text-xs font-normal text-zinc-400">km/h</span>
             </span>
           </div>
 
-          <div className="flex items-center justify-between text-zinc-300">
-            <span>MEASURED BAC:</span>
-            <span className={`font-bold tabular-nums ${currentBac >= 0.05 ? 'text-orange-400' : 'text-emerald-400'}`}>
+          <div className="flex items-center justify-between text-zinc-300 text-xs">
+            <span>Promil</span>
+            <span className={`font-semibold tabular-nums ${currentBac >= 0.05 ? 'text-[#e8590c]' : 'text-[#37b24d]'}`}>
               {currentBac.toFixed(3)}%
             </span>
           </div>
 
-          <div className="text-[10px] text-zinc-500 border-t border-zinc-800/80 pt-1">
+          <div className="text-[11px] text-zinc-400 border-t border-white/10 pt-1.5 hidden sm:block">
             {t.simulator.sim3dControlsHint}
           </div>
         </div>
 
-        {/* Lockout Warning Banner when driver attempts to start while impaired */}
-        {!isIgnitionUnlocked && (
-          <div className="absolute top-4 right-4 max-w-sm p-4 rounded bg-zinc-950/95 border border-orange-500/80 text-xs font-mono shadow-2xl space-y-2 animate-bounce">
-            <div className="flex items-center gap-2 text-orange-400 font-bold">
-              <AlertTriangle className="w-4 h-4" />
+        {/* Lockout Warning Banner + Awareness Bypass Button */}
+        {!isIgnitionUnlocked && !drunkBypass && (
+          <div className="absolute top-4 right-4 max-w-xs sm:max-w-sm p-4 rounded-xl bg-[#111215]/95 border border-[#e8590c]/80 text-xs space-y-2.5">
+            <div className="flex items-center gap-2 text-[#e8590c] font-semibold text-xs">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t.simulator.sim3dEngineLocked}</span>
             </div>
-            <p className="text-zinc-300 font-sans text-xs leading-relaxed">
-              AlcoholiCar starter motor relay is OPEN. The gas pedal is unresponsive. You cannot drive this vehicle.
+            <p className="text-zinc-300 text-xs leading-relaxed">
+              {localized3D.lockedDesc}
             </p>
-            <div className="pt-2 border-t border-zinc-800 flex items-center justify-between text-[10px] text-zinc-400">
-              <span>SMS Alert: Dispatched</span>
-              <span className="text-orange-400 font-bold">FAIL: {currentBac.toFixed(3)}%</span>
-            </div>
+            <button
+              type="button"
+              onClick={toggleDrunkBypass}
+              className="w-full py-2.5 px-3 tactile-btn-orange text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{localized3D.bypassBtn}</span>
+            </button>
           </div>
         )}
 
-        {/* Blowing Animation Modal / Overlay during breath re-test */}
+        {/* Blowing Animation Modal */}
         {isBlowing && (
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center pointer-events-none">
-            <div className="p-6 rounded-xl bg-zinc-950 border border-orange-500/80 text-center space-y-3 shadow-2xl max-w-xs">
-              <Wind className="w-8 h-8 text-orange-400 mx-auto animate-spin" />
-              <div className="text-white font-bold text-sm">SAMPLING BREATH ALVEOLAR FLOW...</div>
-              <div className="text-3xl font-extrabold text-orange-400 tabular-nums">{blowCountdown}s</div>
-              <div className="text-xs text-zinc-400">Exhale into the dashboard sensor nozzle</div>
+          <div className="absolute inset-0 bg-[#111215]/75 flex items-center justify-center pointer-events-none z-30">
+            <div className="p-6 rounded-xl bg-[#181a1f] border border-[#e8590c] text-center space-y-3 max-w-xs">
+              <Wind className="w-8 h-8 text-[#e8590c] mx-auto animate-spin" />
+              <div className="text-white font-semibold text-sm">Nefes Örneği Analiz Ediliyor...</div>
+              <div className="text-3xl font-display font-bold text-[#e8590c] tabular-nums">{blowCountdown} sn</div>
             </div>
           </div>
         )}
 
-        {/* On-Screen Mobile Touch Controls (Bottom Left & Right) */}
-        <div className="absolute bottom-20 left-4 flex gap-2 sm:hidden">
-          <button
-            onPointerDown={() => { inputRef.current.left = true; }}
-            onPointerUp={() => { inputRef.current.left = false; }}
-            className="w-12 h-12 rounded bg-zinc-900/90 border border-zinc-700 active:bg-zinc-700 text-white flex items-center justify-center font-bold"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <button
-            onPointerDown={() => { inputRef.current.right = true; }}
-            onPointerUp={() => { inputRef.current.right = false; }}
-            className="w-12 h-12 rounded bg-zinc-900/90 border border-zinc-700 active:bg-zinc-700 text-white flex items-center justify-center font-bold"
-          >
-            <ArrowRight className="w-5 h-5" />
-          </button>
-        </div>
+        {/* On-Screen Touch Controls */}
+        {showTouchPad && (
+          <>
+            <div className="absolute bottom-24 left-3 sm:left-5 flex gap-2 z-20 touch-none select-none">
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  pushRawInput({ left: true });
+                }}
+                onPointerUp={() => pushRawInput({ left: false })}
+                onPointerLeave={() => pushRawInput({ left: false })}
+                onPointerCancel={() => pushRawInput({ left: false })}
+                className="w-14 h-14 tactile-btn-metal text-white flex items-center justify-center touch-none select-none"
+                aria-label="Steer Left"
+              >
+                <ArrowLeft className="w-6 h-6" />
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  pushRawInput({ right: true });
+                }}
+                onPointerUp={() => pushRawInput({ right: false })}
+                onPointerLeave={() => pushRawInput({ right: false })}
+                onPointerCancel={() => pushRawInput({ right: false })}
+                className="w-14 h-14 tactile-btn-metal text-white flex items-center justify-center touch-none select-none"
+                aria-label="Steer Right"
+              >
+                <ArrowRight className="w-6 h-6" />
+              </button>
+            </div>
 
-        <div className="absolute bottom-20 right-4 flex gap-2 sm:hidden">
-          <button
-            onPointerDown={() => {
-              inputRef.current.forward = true;
-              if (!physicsRef.current.isUnlocked) playLockoutSound();
-            }}
-            onPointerUp={() => { inputRef.current.forward = false; }}
-            className="w-14 h-14 rounded bg-orange-600/90 active:bg-orange-500 text-white flex flex-col items-center justify-center font-bold text-[10px]"
-          >
-            <ArrowUp className="w-5 h-5" />
-            <span>GAS</span>
-          </button>
-          <button
-            onPointerDown={() => { inputRef.current.brake = true; }}
-            onPointerUp={() => { inputRef.current.brake = false; }}
-            className="w-14 h-14 rounded bg-zinc-800/90 active:bg-zinc-700 text-white flex flex-col items-center justify-center font-bold text-[10px]"
-          >
-            <ArrowDown className="w-5 h-5" />
-            <span>BRAKE</span>
-          </button>
-        </div>
+            <div className="absolute bottom-24 right-3 sm:right-5 flex gap-2 z-20 touch-none select-none">
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  pushRawInput({ backward: true });
+                }}
+                onPointerUp={() => pushRawInput({ backward: false })}
+                onPointerLeave={() => pushRawInput({ backward: false })}
+                onPointerCancel={() => pushRawInput({ backward: false })}
+                className="w-12 h-14 tactile-btn-metal text-zinc-200 flex flex-col items-center justify-center font-semibold text-[11px] touch-none select-none"
+              >
+                <ArrowDown className="w-4 h-4" />
+                <span>{localized3D.rev}</span>
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  pushRawInput({ brake: true });
+                }}
+                onPointerUp={() => pushRawInput({ brake: false })}
+                onPointerLeave={() => pushRawInput({ brake: false })}
+                onPointerCancel={() => pushRawInput({ brake: false })}
+                className="w-14 h-14 tactile-btn-metal text-white flex flex-col items-center justify-center font-semibold text-[11px] touch-none select-none"
+              >
+                <span>{localized3D.brake}</span>
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  if (!physicsRef.current.isUnlocked && !drunkBypassRef.current) {
+                    playLockoutSound();
+                  }
+                  pushRawInput({ forward: true });
+                }}
+                onPointerUp={() => pushRawInput({ forward: false })}
+                onPointerLeave={() => pushRawInput({ forward: false })}
+                onPointerCancel={() => pushRawInput({ forward: false })}
+                className="w-16 h-14 tactile-btn-orange text-white flex flex-col items-center justify-center font-semibold text-[11px] touch-none select-none"
+              >
+                <ArrowUp className="w-5 h-5" />
+                <span>{localized3D.gas}</span>
+              </button>
+            </div>
+          </>
+        )}
 
-        {/* Collapsible Bottom Control Dock */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-full max-w-4xl px-4 flex items-center justify-between gap-3 p-2.5 rounded bg-zinc-950/95 border border-zinc-800 text-xs shadow-2xl">
-          
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-zinc-500 text-[11px] font-mono mr-1">TEST BAC:</span>
+        {/* Bottom Control Dock */}
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[96%] max-w-4xl px-4 py-2.5 rounded-xl bg-[#111215]/95 border border-white/10 text-xs flex flex-wrap items-center justify-between gap-2 z-20">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-zinc-400 text-xs mr-1 hidden sm:inline">Test Promili:</span>
             <button
               type="button"
               onClick={() => trigger3dTest(0.00)}
               disabled={isBlowing}
-              className={`px-2.5 py-1.5 rounded border transition-colors ${
+              className={`px-3 py-1 rounded-lg border text-xs tabular-nums transition-colors ${
                 currentBac === 0.00
-                  ? 'bg-emerald-950 text-emerald-300 border-emerald-700 font-bold'
-                  : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                  ? 'bg-[#37b24d]/20 text-[#69db7c] border-[#37b24d] font-semibold'
+                  : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >
-              0.00% (Sober)
+              0.00%
             </button>
-
             <button
               type="button"
               onClick={() => trigger3dTest(0.04)}
               disabled={isBlowing}
-              className={`px-2.5 py-1.5 rounded border transition-colors ${
+              className={`px-3 py-1 rounded-lg border text-xs tabular-nums transition-colors ${
                 currentBac === 0.04
-                  ? 'bg-emerald-950 text-emerald-300 border-emerald-700 font-bold'
-                  : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                  ? 'bg-[#37b24d]/20 text-[#69db7c] border-[#37b24d] font-semibold'
+                  : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >
-              0.04% (Border)
+              0.04%
             </button>
-
             <button
               type="button"
               onClick={() => trigger3dTest(0.08)}
               disabled={isBlowing}
-              className={`px-2.5 py-1.5 rounded border transition-colors ${
+              className={`px-3 py-1 rounded-lg border text-xs tabular-nums transition-colors ${
                 currentBac >= 0.05
-                  ? 'bg-orange-950 text-orange-300 border-orange-700 font-bold'
-                  : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                  ? 'bg-[#e8590c]/20 text-[#ff922b] border-[#e8590c] font-semibold'
+                  : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >
-              0.08% (Locked)
+              0.08%+
             </button>
           </div>
 
@@ -1011,7 +1210,7 @@ export default function CarSimulator3D({
             <button
               type="button"
               onClick={resetCarPosition}
-              className="p-1.5 rounded bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-400 hover:text-white"
+              className="p-2 rounded-lg bg-[#1c1e24] border border-white/10 hover:border-white/25 text-zinc-300 hover:text-white"
               title={t.simulator.sim3dRestartEngine}
             >
               <RotateCcw className="w-4 h-4" />
@@ -1020,16 +1219,14 @@ export default function CarSimulator3D({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition-colors whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-[#111215] font-semibold text-xs transition-colors whitespace-nowrap"
             >
               {t.simulator.sim3dClose}
             </button>
           </div>
-
         </div>
 
       </div>
-
     </div>
   );
 }
