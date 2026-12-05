@@ -1,65 +1,75 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
-  }
+@theme {
+  --color-paper: #f4f3ef;
+  --color-paper-2: #ebe9e3;
+  --color-ink: #16181c;
+  --color-ink-2: #4a4d55;
+  --color-ink-3: #6b6e75;
+  --color-rule: #d9d6ce;
+  --color-accent: #c2410c;
+  --color-panel: #16181c;
+  --color-panel-2: #1f2228;
+  --color-panel-accent: #ea580c;
+  --color-ok: #22c55e;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+}
 
+@layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #111215;
-    color: #e4e5e9;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
   }
 
   code, pre, .font-mono {
     font-family: var(--font-mono);
   }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
 }
 
-/* Smooth tactile surface buttons */
+/* Light page buttons */
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  background: var(--color-ink); color: var(--color-paper);
+  border: 1px solid var(--color-ink); border-radius: 2px;
+  transition: background-color 0.15s ease;
+}
+.btn-primary:hover:not(:disabled) { background: #2a2d33; }
+.btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  background: transparent; color: var(--color-ink);
+  border: 1px solid var(--color-ink); border-radius: 2px;
+  transition: background-color 0.15s ease;
+}
+.btn-secondary:hover:not(:disabled) { background: var(--color-paper-2); }
+
+/* Dark instrument-panel buttons (used inside the console & components) */
 .tactile-btn-orange {
-  background-color: #e8590c;
-  border-radius: 0.625rem;
-  box-shadow: 0 2px 0 #9a3412, inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.1s ease, background-color 0.15s ease;
+  background-color: var(--color-panel-accent);
+  border-radius: 2px;
+  transition: background-color 0.15s ease;
 }
-.tactile-btn-orange:hover:not(:disabled) {
-  background-color: #f06518;
-}
-.tactile-btn-orange:active:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow: 0 0.5px 0 #9a3412;
-}
-
+.tactile-btn-orange:hover:not(:disabled) { background-color: #f97316; }
 .tactile-btn-metal {
-  background-color: #202228;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0.625rem;
-  box-shadow: 0 2px 0 #0a0b0d, inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.1s ease, background-color 0.15s ease;
+  background-color: var(--color-panel-2);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  transition: background-color 0.15s ease;
 }
-.tactile-btn-metal:hover:not(:disabled) {
-  background-color: #282b33;
-}
-.tactile-btn-metal:active:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow: 0 0.5px 0 #0a0b0d;
-}
-
-.tactile-press {
-  transition: transform 0.1s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.tactile-press:active:not(:disabled) {
-  transform: translateY(1px);
-}
+.tactile-btn-metal:hover:not(:disabled) { background-color: #2a2d34; }
+.tactile-press { transition: background-color 0.15s ease; }
 
 /* Clean Ergonomic Precision Slider */
 .industrial-slider {
@@ -69,7 +79,7 @@
   height: 8px;
   background: #0d0e11;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 9999px;
+  border-radius: 2px;
   outline: none;
 }
 
@@ -78,11 +88,10 @@
   appearance: none;
   width: 20px;
   height: 20px;
-  background: #e8590c;
+  background: var(--color-panel-accent);
   border: 2px solid #ffffff;
-  border-radius: 9999px;
+  border-radius: 2px;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
   transition: transform 0.12s ease;
 }
 .industrial-slider::-webkit-slider-thumb:hover {
@@ -92,11 +101,10 @@
 .industrial-slider::-moz-range-thumb {
   width: 20px;
   height: 20px;
-  background: #e8590c;
+  background: var(--color-panel-accent);
   border: 2px solid #ffffff;
-  border-radius: 9999px;
+  border-radius: 2px;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 /* SVG Electrical Signal Flow Animation */
@@ -157,12 +165,11 @@
   width: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #111215;
+  background: var(--color-paper);
 }
 ::-webkit-scrollbar-thumb {
-  background: #282b33;
-  border-radius: 9999px;
+  background: var(--color-rule);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b3f4a;
+  background: var(--color-ink-3);
 }

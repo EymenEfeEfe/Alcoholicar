@@ -904,7 +904,7 @@ export default function CarSimulator3D({
       {/* 3D Top Header Bar */}
       <div className="h-14 border-b border-white/10 bg-[#111215] px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-[#1c1e24] border border-white/10 flex items-center justify-center text-[#e8590c] font-display font-bold text-xs shrink-0">
+          <div className="w-8 h-8 rounded-sm bg-[#1c1e24] border border-white/10 flex items-center justify-center text-[#ea580c] font-display font-bold text-xs shrink-0">
             3D
           </div>
           <div className="min-w-0">
@@ -912,10 +912,10 @@ export default function CarSimulator3D({
               <span className="truncate">{t.simulator.sim3dModalTitle}</span>
               <span className={`hidden md:inline text-xs font-medium shrink-0 ${
                 isImpairedShaderActive
-                  ? 'text-[#ff922b]'
+                  ? 'text-[#fb923c]'
                   : isIgnitionUnlocked
                   ? 'text-[#69db7c]'
-                  : 'text-[#ff922b]'
+                  : 'text-[#fb923c]'
               }`}>
                 · {isImpairedShaderActive
                   ? 'Bypass & Algı Kaybı Aktif'
@@ -934,9 +934,9 @@ export default function CarSimulator3D({
           <button
             type="button"
             onClick={() => setShowTouchPad(!showTouchPad)}
-            className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-sm border text-xs font-medium flex items-center gap-1.5 transition-colors ${
               showTouchPad
-                ? 'bg-[#e8590c]/15 border-[#e8590c] text-[#ff922b]'
+                ? 'bg-[#ea580c]/15 border-[#ea580c] text-[#fb923c]'
                 : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:text-white'
             }`}
             title={localized3D.touchLabel}
@@ -948,10 +948,10 @@ export default function CarSimulator3D({
           <button
             type="button"
             onClick={onToggleSound}
-            className="p-2 rounded-lg bg-[#1c1e24] border border-white/10 text-zinc-300 hover:text-white text-xs"
+            className="p-2 rounded-sm bg-[#1c1e24] border border-white/10 text-zinc-300 hover:text-white text-xs"
             title={soundEnabled ? 'Audio On' : 'Audio Muted'}
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-[#e8590c]" /> : <VolumeX className="w-4 h-4" />}
+            {soundEnabled ? <Volume2 className="w-4 h-4 text-[#ea580c]" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
           <button
@@ -960,9 +960,9 @@ export default function CarSimulator3D({
               setCameraMode((prev) => (prev === 'chase' ? 'cockpit' : 'chase'));
               playClick();
             }}
-            className="px-3 py-1.5 rounded-lg bg-[#1c1e24] border border-white/10 hover:border-white/25 text-zinc-200 text-xs font-medium flex items-center gap-1.5"
+            className="px-3 py-1.5 rounded-sm bg-[#1c1e24] border border-white/10 hover:border-white/25 text-zinc-200 text-xs font-medium flex items-center gap-1.5"
           >
-            <Camera className="w-3.5 h-3.5 text-[#e8590c]" />
+            <Camera className="w-3.5 h-3.5 text-[#ea580c]" />
             <span className="hidden sm:inline">
               {cameraMode === 'chase' ? t.simulator.sim3dCockpit : t.simulator.sim3dChase}
             </span>
@@ -971,7 +971,7 @@ export default function CarSimulator3D({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg bg-[#1c1e24] border border-white/10 hover:bg-[#252830] text-zinc-300 hover:text-white"
+            className="p-2 rounded-sm bg-[#1c1e24] border border-white/10 hover:bg-[#252830] text-zinc-300 hover:text-white"
             title={t.simulator.sim3dClose}
           >
             <X className="w-5 h-5" />
@@ -1004,15 +1004,15 @@ export default function CarSimulator3D({
                 boxShadow: 'inset 10px 0 36px rgba(232, 89, 12, 0.55), inset -10px 0 36px rgba(245, 158, 11, 0.5)'
               }}
             />
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-xl bg-[#111215]/95 border border-[#e8590c] text-[#ff922b] text-xs font-medium flex items-center gap-3 max-w-xl w-[92%] sm:w-auto justify-between">
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-sm bg-[#111215]/95 border border-[#ea580c] text-[#fb923c] text-xs font-medium flex items-center gap-3 max-w-xl w-[92%] sm:w-auto justify-between">
               <span className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-[#e8590c] shrink-0 animate-pulse" />
+                <Eye className="w-4 h-4 text-[#ea580c] shrink-0 animate-pulse" />
                 <span>{localized3D.shaderBanner}</span>
               </span>
               <button
                 type="button"
                 onClick={toggleDrunkBypass}
-                className="px-3 py-1 rounded-lg bg-zinc-100 text-[#111215] text-xs font-semibold shrink-0 hover:bg-white"
+                className="px-3 py-1 rounded-sm bg-zinc-100 text-[#111215] text-xs font-semibold shrink-0 hover:bg-white"
               >
                 <Lock className="w-3 h-3 inline mr-1" />
                 {localized3D.reLockBtn}
@@ -1022,10 +1022,10 @@ export default function CarSimulator3D({
         )}
 
         {/* In-Cockpit / On-HUD Diagnostic Overlay */}
-        <div className="absolute top-4 left-4 p-3.5 rounded-xl bg-[#111215]/90 border border-white/10 text-xs space-y-2 pointer-events-none max-w-[235px] sm:max-w-xs">
+        <div className="absolute top-4 left-4 p-3.5 rounded-sm bg-[#111215]/90 border border-white/10 text-xs space-y-2 pointer-events-none max-w-[235px] sm:max-w-xs">
           <div className="flex items-center justify-between border-b border-white/10 pb-1.5 text-[11px] text-zinc-400">
             <span>Sürüş Verileri</span>
-            <span className={isImpairedShaderActive ? 'text-[#e8590c] font-semibold' : isIgnitionUnlocked ? 'text-[#37b24d] font-semibold' : 'text-[#e8590c] font-semibold'}>
+            <span className={isImpairedShaderActive ? 'text-[#ea580c] font-semibold' : isIgnitionUnlocked ? 'text-[#22c55e] font-semibold' : 'text-[#ea580c] font-semibold'}>
               {isImpairedShaderActive ? 'Bypass Aktif' : isIgnitionUnlocked ? 'Marş Açık' : 'Marş Kilitli'}
             </span>
           </div>
@@ -1039,7 +1039,7 @@ export default function CarSimulator3D({
 
           <div className="flex items-center justify-between text-zinc-300 text-xs">
             <span>Promil</span>
-            <span className={`font-semibold tabular-nums ${currentBac >= 0.05 ? 'text-[#e8590c]' : 'text-[#37b24d]'}`}>
+            <span className={`font-semibold tabular-nums ${currentBac >= 0.05 ? 'text-[#ea580c]' : 'text-[#22c55e]'}`}>
               {currentBac.toFixed(3)}%
             </span>
           </div>
@@ -1051,8 +1051,8 @@ export default function CarSimulator3D({
 
         {/* Lockout Warning Banner + Awareness Bypass Button */}
         {!isIgnitionUnlocked && !drunkBypass && (
-          <div className="absolute top-4 right-4 max-w-xs sm:max-w-sm p-4 rounded-xl bg-[#111215]/95 border border-[#e8590c]/80 text-xs space-y-2.5">
-            <div className="flex items-center gap-2 text-[#e8590c] font-semibold text-xs">
+          <div className="absolute top-4 right-4 max-w-xs sm:max-w-sm p-4 rounded-sm bg-[#111215]/95 border border-[#ea580c]/80 text-xs space-y-2.5">
+            <div className="flex items-center gap-2 text-[#ea580c] font-semibold text-xs">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t.simulator.sim3dEngineLocked}</span>
             </div>
@@ -1073,10 +1073,10 @@ export default function CarSimulator3D({
         {/* Blowing Animation Modal */}
         {isBlowing && (
           <div className="absolute inset-0 bg-[#111215]/75 flex items-center justify-center pointer-events-none z-30">
-            <div className="p-6 rounded-xl bg-[#181a1f] border border-[#e8590c] text-center space-y-3 max-w-xs">
-              <Wind className="w-8 h-8 text-[#e8590c] mx-auto animate-spin" />
+            <div className="p-6 rounded-sm bg-[#181a1f] border border-[#ea580c] text-center space-y-3 max-w-xs">
+              <Wind className="w-8 h-8 text-[#ea580c] mx-auto animate-spin" />
               <div className="text-white font-semibold text-sm">Nefes Örneği Analiz Ediliyor...</div>
-              <div className="text-3xl font-display font-bold text-[#e8590c] tabular-nums">{blowCountdown} sn</div>
+              <div className="text-3xl font-display font-bold text-[#ea580c] tabular-nums">{blowCountdown} sn</div>
             </div>
           </div>
         )}
@@ -1165,16 +1165,16 @@ export default function CarSimulator3D({
         )}
 
         {/* Bottom Control Dock */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[96%] max-w-4xl px-4 py-2.5 rounded-xl bg-[#111215]/95 border border-white/10 text-xs flex flex-wrap items-center justify-between gap-2 z-20">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[96%] max-w-4xl px-4 py-2.5 rounded-sm bg-[#111215]/95 border border-white/10 text-xs flex flex-wrap items-center justify-between gap-2 z-20">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-zinc-400 text-xs mr-1 hidden sm:inline">Test Promili:</span>
             <button
               type="button"
               onClick={() => trigger3dTest(0.00)}
               disabled={isBlowing}
-              className={`px-3 py-1 rounded-lg border text-xs tabular-nums transition-colors ${
+              className={`px-3 py-1 rounded-sm border text-xs tabular-nums transition-colors ${
                 currentBac === 0.00
-                  ? 'bg-[#37b24d]/20 text-[#69db7c] border-[#37b24d] font-semibold'
+                  ? 'bg-[#22c55e]/20 text-[#69db7c] border-[#22c55e] font-semibold'
                   : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >
@@ -1184,9 +1184,9 @@ export default function CarSimulator3D({
               type="button"
               onClick={() => trigger3dTest(0.04)}
               disabled={isBlowing}
-              className={`px-3 py-1 rounded-lg border text-xs tabular-nums transition-colors ${
+              className={`px-3 py-1 rounded-sm border text-xs tabular-nums transition-colors ${
                 currentBac === 0.04
-                  ? 'bg-[#37b24d]/20 text-[#69db7c] border-[#37b24d] font-semibold'
+                  ? 'bg-[#22c55e]/20 text-[#69db7c] border-[#22c55e] font-semibold'
                   : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >
@@ -1196,9 +1196,9 @@ export default function CarSimulator3D({
               type="button"
               onClick={() => trigger3dTest(0.08)}
               disabled={isBlowing}
-              className={`px-3 py-1 rounded-lg border text-xs tabular-nums transition-colors ${
+              className={`px-3 py-1 rounded-sm border text-xs tabular-nums transition-colors ${
                 currentBac >= 0.05
-                  ? 'bg-[#e8590c]/20 text-[#ff922b] border-[#e8590c] font-semibold'
+                  ? 'bg-[#ea580c]/20 text-[#fb923c] border-[#ea580c] font-semibold'
                   : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >
@@ -1210,7 +1210,7 @@ export default function CarSimulator3D({
             <button
               type="button"
               onClick={resetCarPosition}
-              className="p-2 rounded-lg bg-[#1c1e24] border border-white/10 hover:border-white/25 text-zinc-300 hover:text-white"
+              className="p-2 rounded-sm bg-[#1c1e24] border border-white/10 hover:border-white/25 text-zinc-300 hover:text-white"
               title={t.simulator.sim3dRestartEngine}
             >
               <RotateCcw className="w-4 h-4" />
@@ -1219,7 +1219,7 @@ export default function CarSimulator3D({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-[#111215] font-semibold text-xs transition-colors whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-sm bg-zinc-100 hover:bg-white text-[#111215] font-semibold text-xs transition-colors whitespace-nowrap"
             >
               {t.simulator.sim3dClose}
             </button>
