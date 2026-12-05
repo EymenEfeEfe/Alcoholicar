@@ -25,7 +25,7 @@ import CarSimulator3D from './components/CarSimulator3D.tsx';
 import CockpitBlueprint from './components/CockpitBlueprint.tsx';
 import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
-import HeroDevice3D from './components/HeroDevice3D.tsx';
+import HeroDeviceSketch from './components/HeroDeviceSketch.tsx';
 import { motion, useInView, animate } from 'motion/react';
 import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
 
@@ -700,12 +700,12 @@ export default function App() {
               className="hero-triangle absolute left-1/2 bottom-0 -translate-x-1/2 w-[min(84vw,36rem)] aspect-[1.15/1] opacity-95"
             />
             <motion.div
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.1, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.4, delay: 0.2 }}
+              className="absolute inset-0 animate-[heroFloat_6s_ease-in-out_infinite]"
             >
-              <HeroDevice3D className="absolute inset-0" />
+              <HeroDeviceSketch className="absolute left-1/2 bottom-[4%] -translate-x-1/2 w-[min(100vw,52rem)] h-auto" />
             </motion.div>
           </div>
 
