@@ -82,8 +82,8 @@ export default function HeroDeviceSketch({ className = '' }: { className?: strin
       <motion.circle
         cx="265" cy="270" r="86" fill="url(#glow)"
         initial={{ opacity: 0 }}
-        animate={{ opacity: [0.35, 0.9, 0.35] }}
-        transition={{ duration: 3.2, delay: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+        animate={{ opacity: 0.6 }}
+        transition={{ duration: 1, delay: 1.6 }}
       />
       <Line d="M265,212 a58,58 0 1,1 -0.1,0" color={ACCENT} width={7} delay={0.8} />
       <Line d="M265,223 a47,47 0 1,1 -0.1,0" width={1} delay={0.9} />

@@ -158,7 +158,6 @@ export default function EmergencyPhoneMock({
 
           <div className="relative z-10 my-auto flex flex-col items-center">
             <div className="relative flex items-center justify-center">
-              <span className="absolute w-10 h-10 rounded-full bg-[#ea580c]/25 animate-ping"></span>
               <div className="w-8 h-8 rounded-full bg-[#ea580c] border border-white flex items-center justify-center text-white">
                 <MapPin className="w-4 h-4" />
               </div>
