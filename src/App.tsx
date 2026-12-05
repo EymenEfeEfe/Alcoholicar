@@ -1380,132 +1380,108 @@ export default function App() {
       </section>
 
       {/* 7. DEVELOPMENT TEAM */}
-      <section id="team" className="py-16 lg:py-22 border-b border-white/[0.08] bg-[#16181d]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6">
-          
-          <div className="max-w-3xl mb-10 text-left">
-            <div className="text-xs font-semibold text-[#e8590c] mb-2">
-              {t.team.badge}
-            </div>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
-              {t.team.title}
-            </h2>
-            <p className="mt-3 text-zinc-400 text-sm sm:text-base leading-relaxed">
-              {t.team.desc}
-            </p>
+      <section id="team" className="border-b border-rule bg-paper-2/60">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 mb-12">
+            <SectionIntro badge={t.team.badge} title={t.team.title} desc={t.team.desc} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 border-t border-ink">
             {[
               { code: '01', role: t.team.member1Role, desc: t.team.member1Desc },
               { code: '02', role: t.team.member2Role, desc: t.team.member2Desc },
               { code: '03', role: t.team.member3Role, desc: t.team.member3Desc }
             ].map((m, idx) => (
-              <div key={idx} className="p-6 rounded-2xl bg-[#1b1d23] border border-white/[0.08]">
-                <div className="w-10 h-10 rounded-xl bg-[#111215] border border-white/10 font-display font-bold text-sm text-[#e8590c] flex items-center justify-center mb-4 tabular-nums">
-                  {m.code}
-                </div>
-                <h3 className="font-display font-bold text-lg text-white">{m.role}</h3>
-                <p className="text-sm text-zinc-400 mt-2.5 leading-relaxed">{m.desc}</p>
+              <div key={idx} className={`py-8 md:px-8 border-b border-rule ${idx > 0 ? 'md:border-l' : 'md:pl-0'}`}>
+                <div className="font-mono text-xs text-accent">{m.code}</div>
+                <h3 className="mt-4 font-display font-semibold text-lg text-ink">{m.role}</h3>
+                <p className="mt-2 text-sm text-ink-2 leading-relaxed">{m.desc}</p>
               </div>
             ))}
           </div>
 
-          <div className="mt-8 p-6 rounded-2xl bg-[#1b1d23] border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="mt-12 pt-8 border-t border-rule flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div>
-              <h4 className="font-display font-bold text-lg text-white">{t.team.visionTitle}</h4>
-              <p className="text-sm text-zinc-400 mt-1 max-w-xl">{t.team.visionDesc}</p>
+              <h4 className="font-display font-semibold text-xl text-ink">{t.team.visionTitle}</h4>
+              <p className="mt-2 text-ink-2 max-w-xl leading-relaxed">{t.team.visionDesc}</p>
             </div>
-            <a
-              href="#simulator"
-              className="px-5 py-3 text-white font-semibold text-sm whitespace-nowrap shrink-0 flex items-center gap-2 tactile-btn-orange"
-            >
+            <a href="#simulator" className="btn-primary px-5 py-3 text-sm font-medium whitespace-nowrap shrink-0">
               <span>{t.team.exploreBtn}</span>
               <ArrowRight className="w-4 h-4" />
             </a>
           </div>
-
         </div>
       </section>
 
       {/* 8. FAQ & PROJECT UPDATES */}
-      <section className="py-16 lg:py-22 border-b border-white/[0.08] bg-[#111215]">
-        <div className="max-w-4xl mx-auto px-5 sm:px-6">
-          
-          <div className="mb-10 text-left">
-            <h2 className="font-display font-bold text-3xl text-white tracking-tight">
-              {t.faq.title}
-            </h2>
-            <p className="mt-2.5 text-zinc-400 text-sm sm:text-base">
-              {t.faq.desc}
-            </p>
+      <section className="border-b border-rule">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+          <div className="lg:col-span-4">
+            <SectionIntro badge="FAQ" title={t.faq.title} desc={t.faq.desc} />
           </div>
 
-          <div className="space-y-3">
-            {[
-              { q: t.faq.q1, a: t.faq.a1 },
-              { q: t.faq.q2, a: t.faq.a2 },
-              { q: t.faq.q3, a: t.faq.a3 },
-              { q: t.faq.q4, a: t.faq.a4 },
-            ].map((item, idx) => (
-              <div key={idx} className="p-5 rounded-2xl bg-[#16181d] border border-white/[0.08]">
-                <h3 className="font-display font-bold text-white text-base mb-1.5">{item.q}</h3>
-                <p className="text-sm text-zinc-400 leading-relaxed">{item.a}</p>
-              </div>
-            ))}
+          <div className="lg:col-span-8">
+            <dl className="border-t border-ink">
+              {[
+                { q: t.faq.q1, a: t.faq.a1 },
+                { q: t.faq.q2, a: t.faq.a2 },
+                { q: t.faq.q3, a: t.faq.a3 },
+                { q: t.faq.q4, a: t.faq.a4 },
+              ].map((item, idx) => (
+                <div key={idx} className="py-6 border-b border-rule">
+                  <dt className="font-display font-semibold text-ink">{item.q}</dt>
+                  <dd className="mt-2 text-ink-2 leading-relaxed">{item.a}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {/* Development Updates Form */}
+            <div className="mt-12">
+              <h3 className="font-display font-semibold text-xl text-ink">{t.faq.formTitle}</h3>
+              <p className="mt-2 text-ink-2 max-w-md">{t.faq.formDesc}</p>
+
+              {subscribeSubmitted ? (
+                <div className="mt-5 inline-flex items-center gap-2 border border-[#15803d]/40 text-[#15803d] px-4 py-3 text-sm">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>{t.faq.formSuccess}</span>
+                </div>
+              ) : (
+                <form onSubmit={handleSubscribe} className="mt-5 flex flex-col sm:flex-row max-w-lg">
+                  <input
+                    type="email"
+                    required
+                    placeholder={t.faq.formPlaceholder}
+                    value={subscribeEmail}
+                    onChange={(e) => setSubscribeEmail(e.target.value)}
+                    className="flex-1 min-w-0 px-4 py-3 bg-paper border border-ink sm:border-r-0 text-ink text-sm placeholder:text-ink-3 focus:outline-none focus:bg-white rounded-none"
+                  />
+                  <button type="submit" className="btn-primary mt-2 sm:mt-0 px-5 py-3 text-sm font-medium whitespace-nowrap shrink-0">
+                    <Send className="w-4 h-4" />
+                    <span>{t.faq.formBtn}</span>
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
-
-          {/* Development Updates Form */}
-          <div className="mt-10 p-6 sm:p-8 rounded-2xl bg-[#16181d] border border-white/[0.08] text-left">
-            <h3 className="font-display font-bold text-xl text-white mb-2">{t.faq.formTitle}</h3>
-            <p className="text-sm text-zinc-400 max-w-md mb-5">{t.faq.formDesc}</p>
-
-            {subscribeSubmitted ? (
-              <div className="p-3.5 rounded-xl bg-[#132217] border border-[#37b24d]/40 text-[#40c057] text-sm inline-flex items-center gap-2 font-medium">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{t.faq.formSuccess}</span>
-              </div>
-            ) : (
-              <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-2.5 max-w-md">
-                <input
-                  type="email"
-                  required
-                  placeholder={t.faq.formPlaceholder}
-                  value={subscribeEmail}
-                  onChange={(e) => setSubscribeEmail(e.target.value)}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-[#111215] border border-white/10 text-zinc-200 text-sm focus:outline-none focus:border-[#e8590c]"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 text-white font-semibold text-sm whitespace-nowrap shrink-0 flex items-center justify-center gap-2 tactile-btn-orange"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{t.faq.formBtn}</span>
-                </button>
-              </form>
-            )}
-          </div>
-
         </div>
       </section>
 
-      {/* 9. CLEAN FOOTER */}
-      <footer className="py-8 bg-[#0d0e11] border-t border-white/[0.08] text-xs text-zinc-500">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="font-display font-bold text-sm text-zinc-200">AlcoholiCar</span>
-            <span className="text-zinc-700">·</span>
-            <span>{t.footer.tagline}</span>
+      {/* 9. FOOTER */}
+      <footer className="bg-paper">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-start text-sm">
+          <div>
+            <div className="font-display font-bold text-ink">Alcoholi<span className="text-accent">Car</span></div>
+            <div className="mt-1 font-mono text-[11px] uppercase tracking-wider text-ink-3">{t.footer.tagline}</div>
           </div>
 
-          <div className="flex items-center gap-5 text-zinc-400 text-xs font-medium">
-            <a href="#problem" className="hover:text-white transition-colors">{t.nav.problem}</a>
-            <a href="#how-it-works" className="hover:text-white transition-colors">{t.nav.howItWorks}</a>
-            <a href="#simulator" className="hover:text-white transition-colors">{t.nav.simulator}</a>
-            <a href="#team" className="hover:text-white transition-colors">{t.nav.team}</a>
-          </div>
+          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-ink-2">
+            <a href="#problem" className="hover:text-ink transition-colors">{t.nav.problem}</a>
+            <a href="#how-it-works" className="hover:text-ink transition-colors">{t.nav.howItWorks}</a>
+            <a href="#simulator" className="hover:text-ink transition-colors">{t.nav.simulator}</a>
+            <a href="#team" className="hover:text-ink transition-colors">{t.nav.team}</a>
+          </nav>
 
-          <div className="text-xs text-zinc-500">
+          <div className="md:text-right font-mono text-[11px] uppercase tracking-wider text-ink-3">
             © {new Date().getFullYear()} {t.footer.copyright}
           </div>
         </div>
