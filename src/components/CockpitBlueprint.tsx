@@ -72,7 +72,7 @@ export default function CockpitBlueprint({
   const svgFont = 'DM Sans, Plus Jakarta Sans, sans-serif';
 
   return (
-    <div className="relative w-full bg-[#15161a] border border-white/10 rounded-xl p-4 sm:p-5 flex flex-col justify-between font-sans">
+    <div className="relative w-full bg-[#15161a] border border-white/10 rounded-sm p-4 sm:p-5 flex flex-col justify-between font-sans">
       
       {/* Top Drawing Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
@@ -90,7 +90,7 @@ export default function CockpitBlueprint({
       </div>
 
       {/* Main Clean Engineering Schematic */}
-      <div className="relative w-full aspect-[16/9] min-h-[290px] max-h-[465px] rounded-lg border border-white/10 bg-[#0e0f12] flex items-center justify-center overflow-hidden">
+      <div className="relative w-full aspect-[16/9] min-h-[290px] max-h-[465px] rounded-sm border border-white/10 bg-[#0e0f12] flex items-center justify-center overflow-hidden">
         
         <svg
           viewBox="0 0 840 460"
@@ -107,19 +107,19 @@ export default function CockpitBlueprint({
           {/* === BUS 1: J1 FUEL CELL + ANTI-CHEAT -> U1 ESP32-S3 === */}
           <path
             d="M 220 112 L 315 112"
-            stroke={activeComponent === 'sensor' ? '#e8590c' : '#3f3f46'}
+            stroke={activeComponent === 'sensor' ? '#ea580c' : '#3f3f46'}
             strokeWidth={activeComponent === 'sensor' ? '2.5' : '1.5'}
             className={activeComponent === 'sensor' ? 'svg-signal-flow-fast' : ''}
           />
           <path
             d="M 220 139 L 315 139"
-            stroke={isCheatMode ? '#e8590c' : activeComponent === 'sensor' ? '#37b24d' : '#3f3f46'}
+            stroke={isCheatMode ? '#ea580c' : activeComponent === 'sensor' ? '#22c55e' : '#3f3f46'}
             strokeWidth={activeComponent === 'sensor' || isCheatMode ? '2.2' : '1.5'}
             className={activeComponent === 'sensor' || isCheatMode ? 'svg-signal-flow' : ''}
           />
           <path
             d="M 220 166 L 315 166"
-            stroke={activeComponent === 'sensor' ? '#37b24d' : '#3f3f46'}
+            stroke={activeComponent === 'sensor' ? '#22c55e' : '#3f3f46'}
             strokeWidth={activeComponent === 'sensor' ? '2.2' : '1.5'}
             className={activeComponent === 'sensor' ? 'svg-signal-flow' : ''}
           />
@@ -133,13 +133,13 @@ export default function CockpitBlueprint({
 
           {(activeComponent === 'sensor' || isCheatMode) && (
             <>
-              <circle r="3.5" fill="#e8590c">
+              <circle r="3.5" fill="#ea580c">
                 <animateMotion dur="0.7s" repeatCount="indefinite" path="M 220 112 L 315 112" />
               </circle>
-              <circle r="3.5" fill={isCheatMode ? '#e8590c' : '#37b24d'}>
+              <circle r="3.5" fill={isCheatMode ? '#ea580c' : '#22c55e'}>
                 <animateMotion dur="0.85s" repeatCount="indefinite" path="M 220 139 L 315 139" />
               </circle>
-              <circle r="3.5" fill="#37b24d">
+              <circle r="3.5" fill="#22c55e">
                 <animateMotion dur="0.95s" repeatCount="indefinite" path="M 220 166 L 315 166" />
               </circle>
             </>
@@ -148,53 +148,53 @@ export default function CockpitBlueprint({
           {/* === BUS 2: U1 ESP32 -> K1 40A SSR -> TERMINAL 50 STARTER SOLENOID === */}
           <path
             d="M 510 135 L 595 135"
-            stroke={activeComponent === 'relay' ? '#e8590c' : '#3f3f46'}
+            stroke={activeComponent === 'relay' ? '#ea580c' : '#3f3f46'}
             strokeWidth={activeComponent === 'relay' ? '2.5' : '1.5'}
             className={activeComponent === 'relay' ? 'svg-signal-flow-fast' : ''}
           />
           <path d="M 510 168 L 595 168" stroke="#3f3f46" strokeWidth="1.5" />
 
           {/* High-Current +12V IGN -> K1 COM -> NO -> TERM 50 */}
-          <path d="M 695 72 L 695 105" stroke="#e8590c" strokeWidth="2.5" />
-          <text x="695" y="63" fill="#e8590c" fontSize="10.5" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
+          <path d="M 695 72 L 695 105" stroke="#ea580c" strokeWidth="2.5" />
+          <text x="695" y="63" fill="#ea580c" fontSize="10.5" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
             +12V Akü (40A Sigorta)
           </text>
 
           <path
             d="M 695 210 L 695 290"
-            stroke={isSafe ? '#37b24d' : '#e8590c'}
+            stroke={isSafe ? '#22c55e' : '#ea580c'}
             strokeWidth="3"
             strokeDasharray={isSafe ? '8 6' : '3 6'}
             className={isSafe ? 'svg-signal-flow-fast' : ''}
           />
           {isSafe ? (
-            <circle r="4.5" fill="#37b24d">
+            <circle r="4.5" fill="#22c55e">
               <animateMotion dur="0.65s" repeatCount="indefinite" path="M 695 210 L 695 290" />
             </circle>
           ) : (
             <g transform="translate(695, 250)">
-              <rect x="-12" y="-10" width="24" height="20" rx="4" fill="#121316" stroke="#e8590c" strokeWidth="1.5" />
-              <line x1="-5" y1="-5" x2="5" y2="5" stroke="#e8590c" strokeWidth="2" />
-              <line x1="5" y1="-5" x2="-5" y2="5" stroke="#e8590c" strokeWidth="2" />
+              <rect x="-12" y="-10" width="24" height="20" rx="4" fill="#121316" stroke="#ea580c" strokeWidth="1.5" />
+              <line x1="-5" y1="-5" x2="5" y2="5" stroke="#ea580c" strokeWidth="2" />
+              <line x1="5" y1="-5" x2="-5" y2="5" stroke="#ea580c" strokeWidth="2" />
             </g>
           )}
 
           {/* === BUS 3: U1 ESP32 -> U2 QUECTEL LTE + GNSS === */}
           <path
             d="M 395 240 L 395 290"
-            stroke={isLteActive ? '#e8590c' : '#3f3f46'}
+            stroke={isLteActive ? '#ea580c' : '#3f3f46'}
             strokeWidth={isLteActive ? '2.5' : '1.5'}
             className={isLteActive ? 'svg-signal-flow-fast' : ''}
           />
           <path
             d="M 430 240 L 430 290"
-            stroke={isLteActive ? '#e8590c' : '#3f3f46'}
+            stroke={isLteActive ? '#ea580c' : '#3f3f46'}
             strokeWidth={isLteActive ? '2' : '1.5'}
             className={isLteActive ? 'svg-signal-flow' : ''}
           />
           {isLteActive && (
             <>
-              <circle r="4" fill="#e8590c">
+              <circle r="4" fill="#ea580c">
                 <animateMotion dur="0.7s" repeatCount="indefinite" path="M 395 240 L 395 290" />
               </circle>
               <circle r="3.5" fill="#f59e0b">
@@ -206,22 +206,22 @@ export default function CockpitBlueprint({
           {/* === BUS 4: U1 ESP32 -> P1 CAN-BUS TRANSCEIVER === */}
           <path
             d="M 315 212 L 265 212 L 265 322 L 220 322"
-            stroke={activeComponent === 'cluster' ? '#37b24d' : '#3f3f46'}
+            stroke={activeComponent === 'cluster' ? '#22c55e' : '#3f3f46'}
             strokeWidth={activeComponent === 'cluster' ? '2.5' : '1.5'}
             className={activeComponent === 'cluster' ? 'svg-signal-flow' : ''}
           />
           <path
             d="M 315 226 L 250 226 L 250 350 L 220 350"
-            stroke={activeComponent === 'cluster' ? '#e8590c' : '#3f3f46'}
+            stroke={activeComponent === 'cluster' ? '#ea580c' : '#3f3f46'}
             strokeWidth={activeComponent === 'cluster' ? '2' : '1.5'}
             className={activeComponent === 'cluster' ? 'svg-signal-flow' : ''}
           />
           {activeComponent === 'cluster' && (
             <>
-              <circle r="4" fill="#37b24d">
+              <circle r="4" fill="#22c55e">
                 <animateMotion dur="1.0s" repeatCount="indefinite" path="M 315 212 L 265 212 L 265 322 L 220 322" />
               </circle>
-              <circle r="3.5" fill="#e8590c">
+              <circle r="3.5" fill="#ea580c">
                 <animateMotion dur="1.2s" repeatCount="indefinite" path="M 315 226 L 250 226 L 250 350 L 220 350" />
               </circle>
             </>
@@ -236,10 +236,10 @@ export default function CockpitBlueprint({
               height="145"
               rx="8"
               fill="#17191e"
-              stroke={isCheatMode || activeComponent === 'sensor' ? '#e8590c' : '#3f3f46'}
+              stroke={isCheatMode || activeComponent === 'sensor' ? '#ea580c' : '#3f3f46'}
               strokeWidth={isCheatMode || activeComponent === 'sensor' ? '2' : '1.2'}
             />
-            <text x="46" y="94" fill="#e8590c" fontSize="10.5" fontWeight="700" fontFamily={svgFont}>
+            <text x="46" y="94" fill="#ea580c" fontSize="10.5" fontWeight="700" fontFamily={svgFont}>
               Yakıt Hücresi + Hile Kapısı
             </text>
             <line x1="35" y1="102" x2="220" y2="102" stroke="#2c2f36" strokeWidth="1" />
@@ -247,10 +247,10 @@ export default function CockpitBlueprint({
             <text x="210" y="117" fill="#e4e4e7" fontSize="9" textAnchor="end" fontFamily={svgFont}>
               1 · Sensör (mV)
             </text>
-            <text x="210" y="143" fill={isCheatMode ? '#e8590c' : '#37b24d'} fontSize="9" fontWeight="600" textAnchor="end" fontFamily={svgFont}>
+            <text x="210" y="143" fill={isCheatMode ? '#ea580c' : '#22c55e'} fontSize="9" fontWeight="600" textAnchor="end" fontFamily={svgFont}>
               2 · NTC Isı Kapısı
             </text>
-            <text x="210" y="170" fill="#37b24d" fontSize="9" textAnchor="end" fontFamily={svgFont}>
+            <text x="210" y="170" fill="#22c55e" fontSize="9" textAnchor="end" fontFamily={svgFont}>
               3 · Pitot Akış (2.2s)
             </text>
             <text x="210" y="197" fill="#a1a1aa" fontSize="9" textAnchor="end" fontFamily={svgFont}>
@@ -258,16 +258,16 @@ export default function CockpitBlueprint({
             </text>
 
             {/* Sensor Dial Graphic */}
-            <circle cx="78" cy="152" r="24" fill="#111215" stroke={isSafe ? '#37b24d' : '#e8590c'} strokeWidth="2.5" />
+            <circle cx="78" cy="152" r="24" fill="#111215" stroke={isSafe ? '#22c55e' : '#ea580c'} strokeWidth="2.5" />
             <text x="78" y="149" fill="#e4e4e7" fontSize="8" fontWeight="700" textAnchor="middle" fontFamily={svgFont}>
               Pt-Cell
             </text>
-            <text x="78" y="162" fill={isCheatMode ? '#e8590c' : '#37b24d'} fontSize="8" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
+            <text x="78" y="162" fill={isCheatMode ? '#ea580c' : '#22c55e'} fontSize="8" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
               {isCheatMode ? '22.0°C' : '34.2°C'}
             </text>
 
-            <rect x="43" y="189" width="86" height="21" rx="4" fill="#111215" stroke={isCheatMode ? '#e8590c' : '#37b24d'} strokeWidth="1" />
-            <text x="86" y="203" fill={isCheatMode ? '#e8590c' : '#37b24d'} fontSize="8" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
+            <rect x="43" y="189" width="86" height="21" rx="4" fill="#111215" stroke={isCheatMode ? '#ea580c' : '#22c55e'} strokeWidth="1" />
+            <text x="86" y="203" fill={isCheatMode ? '#ea580c' : '#22c55e'} fontSize="8" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
               {isCheatMode ? 'Hile Reddedildi' : 'Kapı Hazır'}
             </text>
           </g>
@@ -291,8 +291,8 @@ export default function CockpitBlueprint({
 
             {/* Left Pins */}
             <text x="323" y="117" fill="#fb923c" fontSize="9" fontFamily={svgFont}>GPIO 4 (ADC1)</text>
-            <text x="323" y="143" fill="#37b24d" fontSize="9" fontFamily={svgFont}>GPIO 5 (NTC)</text>
-            <text x="323" y="170" fill="#37b24d" fontSize="9" fontFamily={svgFont}>GPIO 6 (Basınç)</text>
+            <text x="323" y="143" fill="#22c55e" fontSize="9" fontFamily={svgFont}>GPIO 5 (NTC)</text>
+            <text x="323" y="170" fill="#22c55e" fontSize="9" fontFamily={svgFont}>GPIO 6 (Basınç)</text>
             <text x="323" y="197" fill="#a1a1aa" fontSize="9" fontFamily={svgFont}>3.3V Giriş</text>
             <text x="323" y="223" fill="#71717a" fontSize="8" fontFamily={svgFont}>CAN H/L</text>
 
@@ -301,13 +301,13 @@ export default function CockpitBlueprint({
             <text x="502" y="172" fill="#a1a1aa" fontSize="9" textAnchor="end" fontFamily={svgFont}>Şase (GND)</text>
 
             {/* Bottom UART Pins to LTE */}
-            <text x="412" y="233" fill="#e8590c" fontSize="8.5" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
+            <text x="412" y="233" fill="#ea580c" fontSize="8.5" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
               UART LTE Hattı
             </text>
 
             {/* Internal State Badge */}
-            <rect x="378" y="188" width="122" height="27" rx="5" fill="#111215" stroke={isSafe ? '#37b24d' : '#e8590c'} strokeWidth="1" />
-            <text x="439" y="205" fill={isSafe ? '#37b24d' : '#e8590c'} fontSize="9" fontWeight="700" textAnchor="middle" fontFamily={svgFont}>
+            <rect x="378" y="188" width="122" height="27" rx="5" fill="#111215" stroke={isSafe ? '#22c55e' : '#ea580c'} strokeWidth="1" />
+            <text x="439" y="205" fill={isSafe ? '#22c55e' : '#ea580c'} fontSize="9" fontWeight="700" textAnchor="middle" fontFamily={svgFont}>
               {isCheatMode
                 ? 'Hile Engellendi'
                 : isSafe
@@ -325,10 +325,10 @@ export default function CockpitBlueprint({
               height="105"
               rx="8"
               fill="#17191e"
-              stroke={activeComponent === 'relay' ? '#e8590c' : '#3f3f46'}
+              stroke={activeComponent === 'relay' ? '#ea580c' : '#3f3f46'}
               strokeWidth={activeComponent === 'relay' ? '2' : '1.2'}
             />
-            <text x="605" y="124" fill="#e8590c" fontSize="10.5" fontWeight="700" fontFamily={svgFont}>
+            <text x="605" y="124" fill="#ea580c" fontSize="10.5" fontWeight="700" fontFamily={svgFont}>
               40A Katı Hal Rölesi (SSR)
             </text>
             <line x1="595" y1="131" x2="800" y2="131" stroke="#2c2f36" strokeWidth="1" />
@@ -337,7 +337,7 @@ export default function CockpitBlueprint({
             <text x="605" y="173" fill="#a1a1aa" fontSize="9" fontFamily={svgFont}>Tetik -</text>
 
             <text x="790" y="146" fill="#e4e4e7" fontSize="9" textAnchor="end" fontFamily={svgFont}>Giriş (+12V)</text>
-            <text x="790" y="195" fill={isSafe ? '#37b24d' : '#e8590c'} fontSize="9.5" fontWeight="700" textAnchor="end" fontFamily={svgFont}>
+            <text x="790" y="195" fill={isSafe ? '#22c55e' : '#ea580c'} fontSize="9.5" fontWeight="700" textAnchor="end" fontFamily={svgFont}>
               {isSafe ? 'Kontak Kapalı' : 'Kontak Açık'}
             </text>
 
@@ -348,7 +348,7 @@ export default function CockpitBlueprint({
               y1="150"
               x2={isSafe ? '705' : '728'}
               y2="187"
-              stroke={isSafe ? '#37b24d' : '#e8590c'}
+              stroke={isSafe ? '#22c55e' : '#ea580c'}
               strokeWidth="3"
               strokeLinecap="round"
             />
@@ -363,7 +363,7 @@ export default function CockpitBlueprint({
               height="95"
               rx="8"
               fill="#17191e"
-              stroke={activeComponent === 'relay' ? (isSafe ? '#37b24d' : '#e8590c') : '#3f3f46'}
+              stroke={activeComponent === 'relay' ? (isSafe ? '#22c55e' : '#ea580c') : '#3f3f46'}
               strokeWidth={activeComponent === 'relay' ? '2' : '1.2'}
             />
             <text x="697" y="315" fill="#f4f4f5" fontSize="10.5" fontWeight="700" textAnchor="middle" fontFamily={svgFont}>
@@ -373,7 +373,7 @@ export default function CockpitBlueprint({
             <text x="697" y="343" fill="#a1a1aa" fontSize="9.5" textAnchor="middle" fontFamily={svgFont}>
               Araç Tesisatı · Terminal 50
             </text>
-            <text x="697" y="366" fill={isSafe ? '#37b24d' : '#e8590c'} fontSize="10.5" fontWeight="700" textAnchor="middle" fontFamily={svgFont}>
+            <text x="697" y="366" fill={isSafe ? '#22c55e' : '#ea580c'} fontSize="10.5" fontWeight="700" textAnchor="middle" fontFamily={svgFont}>
               {isSafe ? '12.6V Marş İzni Verildi' : '0.0V Devre İzole'}
             </text>
           </g>
@@ -387,10 +387,10 @@ export default function CockpitBlueprint({
               height="95"
               rx="8"
               fill="#17191e"
-              stroke={isLteActive ? '#e8590c' : '#3f3f46'}
+              stroke={isLteActive ? '#ea580c' : '#3f3f46'}
               strokeWidth={isLteActive ? '2' : '1.2'}
             />
-            <text x="412" y="310" fill="#e8590c" fontSize="10.5" fontWeight="700" textAnchor="middle" fontFamily={svgFont}>
+            <text x="412" y="310" fill="#ea580c" fontSize="10.5" fontWeight="700" textAnchor="middle" fontFamily={svgFont}>
               Quectel LTE + GNSS Modülü
             </text>
             <line x1="315" y1="318" x2="510" y2="318" stroke="#2c2f36" strokeWidth="1" />
@@ -400,8 +400,8 @@ export default function CockpitBlueprint({
             <text x="412" y="351" fill="#71717a" fontSize="8.5" textAnchor="middle" fontFamily={svgFont}>
               Planlanan Bağımsız Bildirim
             </text>
-            <rect x="330" y="359" width="165" height="20" rx="4" fill="#111215" stroke={isLteActive ? '#e8590c' : '#3f3f46'} strokeWidth="1" />
-            <text x="412" y="372" fill={isLteActive ? '#e8590c' : '#a1a1aa'} fontSize="8.5" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
+            <rect x="330" y="359" width="165" height="20" rx="4" fill="#111215" stroke={isLteActive ? '#ea580c' : '#3f3f46'} strokeWidth="1" />
+            <text x="412" y="372" fill={isLteActive ? '#ea580c' : '#a1a1aa'} fontSize="8.5" fontWeight="600" textAnchor="middle" fontFamily={svgFont}>
               {!isSafe && !isCheatMode ? 'Acil SMS & Konum Gönderiliyor' : 'Kilit Anında Devreye Girer'}
             </text>
           </g>
@@ -415,17 +415,17 @@ export default function CockpitBlueprint({
               height="95"
               rx="8"
               fill="#17191e"
-              stroke={activeComponent === 'cluster' ? '#37b24d' : '#3f3f46'}
+              stroke={activeComponent === 'cluster' ? '#22c55e' : '#3f3f46'}
               strokeWidth={activeComponent === 'cluster' ? '2' : '1.2'}
             />
             <text x="46" y="310" fill="#f4f4f5" fontSize="10.5" fontWeight="700" fontFamily={svgFont}>
               Araç CAN Hattı
             </text>
             <line x1="35" y1="318" x2="220" y2="318" stroke="#2c2f36" strokeWidth="1" />
-            <text x="208" y="336" fill="#37b24d" fontSize="9" textAnchor="end" fontFamily={svgFont}>
+            <text x="208" y="336" fill="#22c55e" fontSize="9" textAnchor="end" fontFamily={svgFont}>
               CAN_H (500kbps)
             </text>
-            <text x="208" y="353" fill="#e8590c" fontSize="9" textAnchor="end" fontFamily={svgFont}>
+            <text x="208" y="353" fill="#ea580c" fontSize="9" textAnchor="end" fontFamily={svgFont}>
               CAN_L (Referans)
             </text>
             <text x="46" y="372" fill="#a1a1aa" fontSize="9" fontFamily={svgFont}>
@@ -435,9 +435,9 @@ export default function CockpitBlueprint({
         </svg>
 
         {/* Bottom Status Badge */}
-        <div className="absolute bottom-3 right-3 bg-[#111215]/95 border border-white/15 rounded-lg px-3 py-1.5 text-xs font-medium flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full ${isSafe ? 'bg-[#37b24d]' : 'bg-[#e8590c]'}`}></span>
-          <span className={isSafe ? 'text-[#37b24d]' : 'text-[#e8590c]'}>
+        <div className="absolute bottom-3 right-3 bg-[#111215]/95 border border-white/15 rounded-sm px-3 py-1.5 text-xs font-medium flex items-center gap-2">
+          <span className={`w-2 h-2 rounded-full ${isSafe ? 'bg-[#22c55e]' : 'bg-[#ea580c]'}`}></span>
+          <span className={isSafe ? 'text-[#22c55e]' : 'text-[#ea580c]'}>
             {isSafe ? labels.unlocked : labels.locked}
           </span>
         </div>
@@ -449,11 +449,11 @@ export default function CockpitBlueprint({
         <button
           type="button"
           onClick={() => setActiveComponent('sensor')}
-          className={`p-3 rounded-lg text-left border transition-colors ${
-            activeComponent === 'sensor' ? 'bg-[#1f2127] border-[#e8590c] text-white' : 'bg-[#111215] border-white/10 hover:border-white/20'
+          className={`p-3 rounded-sm text-left border transition-colors ${
+            activeComponent === 'sensor' ? 'bg-[#1f2127] border-[#ea580c] text-white' : 'bg-[#111215] border-white/10 hover:border-white/20'
           }`}
         >
-          <div className="text-xs text-[#e8590c] flex items-center gap-1.5 font-semibold">
+          <div className="text-xs text-[#ea580c] flex items-center gap-1.5 font-semibold">
             <Wind className="w-3.5 h-3.5 shrink-0" />
             <span>{labels.sensorTitle}</span>
           </div>
@@ -463,11 +463,11 @@ export default function CockpitBlueprint({
         <button
           type="button"
           onClick={() => setActiveComponent('relay')}
-          className={`p-3 rounded-lg text-left border transition-colors ${
-            activeComponent === 'relay' ? 'bg-[#1f2127] border-[#e8590c] text-white' : 'bg-[#111215] border-white/10 hover:border-white/20'
+          className={`p-3 rounded-sm text-left border transition-colors ${
+            activeComponent === 'relay' ? 'bg-[#1f2127] border-[#ea580c] text-white' : 'bg-[#111215] border-white/10 hover:border-white/20'
           }`}
         >
-          <div className="text-xs text-[#e8590c] flex items-center gap-1.5 font-semibold">
+          <div className="text-xs text-[#ea580c] flex items-center gap-1.5 font-semibold">
             <Zap className="w-3.5 h-3.5 shrink-0" />
             <span>{labels.relayTitle}</span>
           </div>
@@ -477,11 +477,11 @@ export default function CockpitBlueprint({
         <button
           type="button"
           onClick={() => setActiveComponent('lte')}
-          className={`p-3 rounded-lg text-left border transition-colors ${
-            activeComponent === 'lte' ? 'bg-[#1f2127] border-[#e8590c] text-white' : 'bg-[#111215] border-white/10 hover:border-white/20'
+          className={`p-3 rounded-sm text-left border transition-colors ${
+            activeComponent === 'lte' ? 'bg-[#1f2127] border-[#ea580c] text-white' : 'bg-[#111215] border-white/10 hover:border-white/20'
           }`}
         >
-          <div className="text-xs text-[#e8590c] flex items-center gap-1.5 font-semibold">
+          <div className="text-xs text-[#ea580c] flex items-center gap-1.5 font-semibold">
             <Radio className="w-3.5 h-3.5 shrink-0" />
             <span>{labels.lteTitle}</span>
           </div>
@@ -491,11 +491,11 @@ export default function CockpitBlueprint({
         <button
           type="button"
           onClick={() => setActiveComponent('cluster')}
-          className={`p-3 rounded-lg text-left border transition-colors ${
-            activeComponent === 'cluster' ? 'bg-[#1f2127] border-[#37b24d] text-white' : 'bg-[#111215] border-white/10 hover:border-white/20'
+          className={`p-3 rounded-sm text-left border transition-colors ${
+            activeComponent === 'cluster' ? 'bg-[#1f2127] border-[#22c55e] text-white' : 'bg-[#111215] border-white/10 hover:border-white/20'
           }`}
         >
-          <div className="text-xs text-[#37b24d] flex items-center gap-1.5 font-semibold">
+          <div className="text-xs text-[#22c55e] flex items-center gap-1.5 font-semibold">
             <Activity className="w-3.5 h-3.5 shrink-0" />
             <span>{labels.clusterTitle}</span>
           </div>

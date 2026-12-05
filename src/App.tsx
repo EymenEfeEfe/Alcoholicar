@@ -810,39 +810,39 @@ export default function App() {
       </section>
 
       {/* 5. INTERACTIVE TEST & CALIBRATION BENCH */}
-      <section id="simulator" className="py-16 lg:py-24 border-b border-white/[0.08] bg-[#16181d]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6">
+      <section id="simulator" className="border-b border-rule bg-paper-2/60">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24">
           
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-            <div className="max-w-2xl text-left">
-              <div className="text-xs font-semibold text-[#e8590c] mb-2">
-                {t.simulator.badge}
-              </div>
-              <h2 className="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-end mb-10">
+            <div className="lg:col-span-8">
+              <div className="font-mono text-[11px] tracking-wider uppercase text-accent mb-5">{t.simulator.badge}</div>
+              <h2 className="font-display font-semibold text-3xl sm:text-4xl text-ink tracking-tight leading-[1.1]">
                 {t.simulator.title}
               </h2>
-              <p className="mt-2.5 text-zinc-400 text-sm sm:text-base">
+              <p className="mt-5 text-ink-2 leading-relaxed max-w-2xl">
                 {t.simulator.desc}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShow3dSim(true)}
-              className="px-5 py-3 text-white text-sm font-semibold flex items-center gap-2 tactile-btn-orange shrink-0 self-start md:self-auto"
-            >
-              <Car className="w-4 h-4" />
-              <span>{t.simulator.experience3dBtn}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="lg:col-span-4 lg:justify-self-end">
+              <button
+                type="button"
+                onClick={() => setShow3dSim(true)}
+                className="btn-primary px-5 py-3 text-sm font-medium whitespace-nowrap"
+              >
+                <Car className="w-4 h-4" />
+                <span>{t.simulator.experience3dBtn}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Main Calibration Console */}
-          <div className="rounded-2xl border border-white/[0.08] bg-[#1b1d23] p-5 sm:p-6">
+          <div className="rounded-sm border border-ink bg-panel p-5 sm:p-6">
 
             {/* Console Top Bar + Web-BLE Hardware Link */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-white/[0.06] text-sm">
               <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#37b24d]"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
                 <span className="text-white font-display font-semibold">
                   {lang === 'tr' ? 'Canlı Test ve Röle Konsolu' : lang === 'de' ? 'Live-Test- und Relaiskonsole' : 'Live Test & Relay Console'}
                 </span>
@@ -850,13 +850,13 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleConnectBle}
-                className={`px-3.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-2 transition-colors ${
+                className={`px-3.5 py-1.5 rounded-sm border text-xs font-medium flex items-center gap-2 transition-colors ${
                   bleStatus === 'connected'
-                    ? 'bg-[#132217] border-[#37b24d] text-[#40c057]'
-                    : 'bg-[#111215] border-white/10 hover:border-[#e8590c] text-zinc-200'
+                    ? 'bg-[#132217] border-[#22c55e] text-[#22c55e]'
+                    : 'bg-[#111215] border-white/10 hover:border-[#ea580c] text-zinc-200'
                 }`}
               >
-                <Bluetooth className={`w-3.5 h-3.5 ${bleStatus === 'connected' ? 'text-[#40c057]' : 'text-[#e8590c]'}`} />
+                <Bluetooth className={`w-3.5 h-3.5 ${bleStatus === 'connected' ? 'text-[#22c55e]' : 'text-[#ea580c]'}`} />
                 <span>
                   {bleStatus === 'connected'
                     ? `BLE: ${bleDeviceName}`
@@ -872,7 +872,7 @@ export default function App() {
             </div>
 
             {bleMessage && (
-              <div className="mb-5 px-4 py-2.5 rounded-xl bg-[#111215] border border-[#e8590c]/40 text-xs text-orange-300">
+              <div className="mb-5 px-4 py-2.5 rounded-sm bg-[#111215] border border-[#ea580c]/40 text-xs text-orange-300">
                 {bleMessage}
               </div>
             )}
@@ -885,7 +885,7 @@ export default function App() {
                 <div>
                   <div className="flex items-center justify-between text-xs mb-2.5">
                     <span className="text-zinc-200 font-semibold">{t.simulator.selectScenario}</span>
-                    <span className="text-[#ff922b] font-medium">{t.simulator.thresholdNotice}</span>
+                    <span className="text-[#fb923c] font-medium">{t.simulator.thresholdNotice}</span>
                   </div>
 
                   <div className="space-y-2">
@@ -897,10 +897,10 @@ export default function App() {
                           key={preset.id}
                           type="button"
                           onClick={() => handleSelectPreset(preset.id, preset.bac)}
-                          className={`w-full text-left px-3.5 py-2.5 rounded-xl border transition-colors flex items-center justify-between text-xs ${
+                          className={`w-full text-left px-3.5 py-2.5 rounded-sm border transition-colors flex items-center justify-between text-xs ${
                             isSelected
                               ? isDanger
-                                ? 'bg-[#2a140c] border-[#e8590c] text-white'
+                                ? 'bg-[#2a140c] border-[#ea580c] text-white'
                                 : 'bg-[#23262e] border-white/30 text-white'
                               : 'bg-[#111215] border-white/[0.06] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
                           }`}
@@ -909,8 +909,8 @@ export default function App() {
                             <span className="font-semibold text-sm">{preset.label}</span>
                             <div className="text-xs text-zinc-400 mt-0.5">{preset.desc}</div>
                           </div>
-                          <div className={`px-2.5 py-1 rounded-md text-xs tabular-nums font-semibold ${
-                            isDanger ? 'bg-[#e8590c]/15 text-[#ff922b]' : 'bg-[#1b1d23] text-zinc-300'
+                          <div className={`px-2.5 py-1 rounded-sm text-xs tabular-nums font-semibold ${
+                            isDanger ? 'bg-[#ea580c]/15 text-[#fb923c]' : 'bg-[#1b1d23] text-zinc-300'
                           }`}>
                             {preset.bac.toFixed(2)}%
                           </div>
@@ -921,10 +921,10 @@ export default function App() {
                 </div>
 
                 {/* Ergonomic BAC Slider */}
-                <div className="p-4 rounded-xl bg-[#111215] border border-white/[0.06] space-y-3">
+                <div className="p-4 rounded-sm bg-[#111215] border border-white/[0.06] space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-zinc-300 font-medium">{t.simulator.customBac}</span>
-                    <span className="text-[#ff922b] font-display font-bold tabular-nums text-sm">
+                    <span className="text-[#fb923c] font-display font-bold tabular-nums text-sm">
                       {bacValue.toFixed(3)}%
                     </span>
                   </div>
@@ -946,16 +946,16 @@ export default function App() {
 
                   <div className="flex justify-between text-xs text-zinc-500">
                     <span>{t.simulator.soberLabel}</span>
-                    <span className="text-[#ff922b] font-semibold">{t.simulator.limitLabel}</span>
+                    <span className="text-[#fb923c] font-semibold">{t.simulator.limitLabel}</span>
                     <span>{t.simulator.dangerousLabel}</span>
                   </div>
                 </div>
 
                 {/* Anti-Cheat Dual Gate Mode Selector */}
-                <div className="p-4 rounded-xl bg-[#111215] border border-white/[0.06] space-y-2.5">
+                <div className="p-4 rounded-sm bg-[#111215] border border-white/[0.06] space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-zinc-200">{t.simulator.intakeGateTitle}</span>
-                    <ShieldCheck className={`w-4 h-4 ${intakeMode === 'valid_breath' ? 'text-[#40c057]' : 'text-[#e8590c]'}`} />
+                    <ShieldCheck className={`w-4 h-4 ${intakeMode === 'valid_breath' ? 'text-[#22c55e]' : 'text-[#ea580c]'}`} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <button
@@ -965,9 +965,9 @@ export default function App() {
                         setSimStatus('idle');
                         synth.playTick();
                       }}
-                      className={`px-3 py-2 rounded-lg border text-left transition-colors ${
+                      className={`px-3 py-2 rounded-sm border text-left transition-colors ${
                         intakeMode === 'valid_breath'
-                          ? 'bg-[#132217] border-[#37b24d] text-[#69db7c] font-semibold'
+                          ? 'bg-[#132217] border-[#22c55e] text-[#69db7c] font-semibold'
                           : 'bg-[#1b1d23] border-white/[0.06] text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -980,9 +980,9 @@ export default function App() {
                         setSimStatus('idle');
                         synth.playTick();
                       }}
-                      className={`px-3 py-2 rounded-lg border text-left transition-colors ${
+                      className={`px-3 py-2 rounded-sm border text-left transition-colors ${
                         intakeMode === 'cheat_balloon'
-                          ? 'bg-[#2a140c] border-[#e8590c] text-[#ff922b] font-semibold'
+                          ? 'bg-[#2a140c] border-[#ea580c] text-[#fb923c] font-semibold'
                           : 'bg-[#1b1d23] border-white/[0.06] text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
@@ -1000,7 +1000,7 @@ export default function App() {
                       disabled={isTesting}
                       className={`flex-1 py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 ${
                         isTesting
-                          ? 'rounded-xl bg-[#24262b] border border-white/10 text-zinc-500 cursor-not-allowed'
+                          ? 'rounded-sm bg-[#24262b] border border-white/10 text-zinc-500 cursor-not-allowed'
                           : 'text-white tactile-btn-orange'
                       }`}
                     >
@@ -1022,12 +1022,12 @@ export default function App() {
                       onClick={startMicBlowTest}
                       className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 ${
                         isMicListening
-                          ? 'rounded-xl bg-[#e8590c] text-white animate-pulse border border-white/25'
+                          ? 'rounded-sm bg-[#ea580c] text-white animate-pulse border border-white/25'
                           : 'text-zinc-200 tactile-btn-metal'
                       }`}
                       title={lang === 'tr' ? 'Gerçek mikrofona üfleyerek test et' : 'Blow into microphone'}
                     >
-                      <Mic className="w-4 h-4 text-[#e8590c]" />
+                      <Mic className="w-4 h-4 text-[#ea580c]" />
                       <span>
                         {isMicListening
                           ? lang === 'tr' ? 'Dinleniyor...' : 'Listening...'
@@ -1046,8 +1046,8 @@ export default function App() {
                   </div>
 
                   {isMicListening && (
-                    <div className="p-3.5 rounded-xl bg-[#111215] border border-[#e8590c] text-xs space-y-2">
-                      <div className="flex items-center justify-between text-[#ff922b] font-semibold">
+                    <div className="p-3.5 rounded-sm bg-[#111215] border border-[#ea580c] text-xs space-y-2">
+                      <div className="flex items-center justify-between text-[#fb923c] font-semibold">
                         <span>
                           {lang === 'tr'
                             ? 'Mikrofona 2 saniye üfleyin...'
@@ -1059,7 +1059,7 @@ export default function App() {
                       </div>
                       <div className="h-2 w-full rounded-full bg-[#1b1d23] overflow-hidden">
                         <div
-                          className="h-full bg-[#e8590c] transition-all duration-75"
+                          className="h-full bg-[#ea580c] transition-all duration-75"
                           style={{ width: `${Math.max(testProgress, micAirflowLevel * 0.25)}%` }}
                         />
                       </div>
@@ -1071,7 +1071,7 @@ export default function App() {
                   )}
 
                   {micNotice && (
-                    <div className="p-3 rounded-xl bg-[#111215] border border-[#e8590c]/40 text-xs text-orange-300">
+                    <div className="p-3 rounded-sm bg-[#111215] border border-[#ea580c]/40 text-xs text-orange-300">
                       {micNotice}
                     </div>
                   )}
@@ -1082,15 +1082,15 @@ export default function App() {
               {/* Right Column: Clean Telemetry Display & Mock Phone & Widmark (Col 7) */}
               <div className="lg:col-span-7 space-y-4">
                 
-                <div className="rounded-2xl border border-white/[0.08] bg-[#111215] p-5 sm:p-6">
+                <div className="rounded-sm border border-white/[0.08] bg-[#111215] p-5 sm:p-6">
                   
                   <div className="flex items-center justify-between pb-3.5 mb-5 border-b border-white/[0.06] text-xs">
                     <div className="flex items-center gap-2">
                       <span className={`w-2.5 h-2.5 rounded-full ${
                         simStatus === 'passed'
-                          ? 'bg-[#37b24d]'
+                          ? 'bg-[#22c55e]'
                           : simStatus === 'locked' || simStatus === 'cheat_blocked'
-                          ? 'bg-[#e8590c] animate-pulse'
+                          ? 'bg-[#ea580c] animate-pulse'
                           : 'bg-zinc-600'
                       }`}></span>
                       <span className="text-zinc-200 font-semibold">{t.simulator.sampleIntake}</span>
@@ -1100,7 +1100,7 @@ export default function App() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
                     
-                    <div className="p-5 rounded-xl bg-[#16181d] border border-white/[0.06] text-center">
+                    <div className="p-5 rounded-sm bg-[#16181d] border border-white/[0.06] text-center">
                       <div className="h-16 w-full flex items-center justify-center mb-3">
                         <svg className="w-full h-full" viewBox="0 0 200 60" preserveAspectRatio="none">
                           <path
@@ -1116,9 +1116,9 @@ export default function App() {
                             fill="transparent"
                             stroke={
                               simStatus === 'locked' || simStatus === 'cheat_blocked'
-                                ? '#e8590c'
+                                ? '#ea580c'
                                 : simStatus === 'passed'
-                                ? '#37b24d'
+                                ? '#22c55e'
                                 : '#71717a'
                             }
                             strokeWidth="2.5"
@@ -1130,9 +1130,9 @@ export default function App() {
                       <div className="text-xs text-zinc-400 font-medium">{t.simulator.currentBac}</div>
                       <div className={`font-display text-4xl font-bold tracking-tight tabular-nums mt-1 ${
                         simStatus === 'locked' || simStatus === 'cheat_blocked'
-                          ? 'text-[#ff922b]'
+                          ? 'text-[#fb923c]'
                           : simStatus === 'passed'
-                          ? 'text-[#40c057]'
+                          ? 'text-[#22c55e]'
                           : 'text-white'
                       }`}>
                         {bacValue.toFixed(3)}%
@@ -1141,13 +1141,13 @@ export default function App() {
                     </div>
 
                     <div className="space-y-2.5 text-xs">
-                      <div className="p-3 rounded-xl bg-[#16181d] border border-white/[0.06]">
+                      <div className="p-3 rounded-sm bg-[#16181d] border border-white/[0.06]">
                         <div className="text-zinc-400">{t.simulator.relayBus}</div>
                         <div className={`text-sm font-semibold mt-0.5 ${
                           simStatus === 'passed'
-                            ? 'text-[#40c057]'
+                            ? 'text-[#22c55e]'
                             : simStatus === 'locked' || simStatus === 'cheat_blocked'
-                            ? 'text-[#ff922b]'
+                            ? 'text-[#fb923c]'
                             : 'text-zinc-200'
                         }`}>
                           {simStatus === 'passed'
@@ -1160,13 +1160,13 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-[#16181d] border border-white/[0.06]">
+                      <div className="p-3 rounded-sm bg-[#16181d] border border-white/[0.06]">
                         <div className="text-zinc-400">{t.simulator.intakeGateTitle}</div>
                         <div className={`text-xs font-semibold mt-0.5 ${
                           simStatus === 'cheat_blocked' || intakeMode === 'cheat_balloon'
-                            ? 'text-[#ff922b]'
+                            ? 'text-[#fb923c]'
                             : simStatus === 'passed' || simStatus === 'locked'
-                            ? 'text-[#40c057]'
+                            ? 'text-[#22c55e]'
                             : 'text-zinc-200'
                         }`}>
                           {intakeMode === 'cheat_balloon'
@@ -1177,18 +1177,18 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-[#16181d] border border-white/[0.06]">
+                      <div className="p-3 rounded-sm bg-[#16181d] border border-white/[0.06]">
                         <div className="text-zinc-400">
                           {lang === 'tr' ? 'Acil LTE Bildirimi' : lang === 'de' ? 'LTE-Notfallmeldung' : 'Emergency LTE Link'}
                         </div>
                         <div className={`text-xs font-semibold mt-0.5 ${
-                          simStatus === 'locked' ? 'text-[#ff922b]' : 'text-zinc-300'
+                          simStatus === 'locked' ? 'text-[#fb923c]' : 'text-zinc-300'
                         }`}>
                           {simStatus === 'locked' ? t.simulator.lteTxActive : t.simulator.lteStandby}
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-[#16181d] border border-white/[0.06]">
+                      <div className="p-3 rounded-sm bg-[#16181d] border border-white/[0.06]">
                         <div className="text-zinc-400">
                           {lang === 'tr' ? 'Sistem Değerlendirmesi' : lang === 'de' ? 'Systemstatus' : 'System Assessment'}
                         </div>
@@ -1200,7 +1200,7 @@ export default function App() {
                           {simStatus === 'idle' && t.simulator.statusIdleTitle}
                         </div>
                         {simStatus === 'cheat_blocked' && (
-                          <div className="text-xs text-[#ff922b] mt-1 leading-relaxed">
+                          <div className="text-xs text-[#fb923c] mt-1 leading-relaxed">
                             {t.simulator.statusCheatDesc}
                           </div>
                         )}
@@ -1222,10 +1222,10 @@ export default function App() {
                 )}
 
                 {/* Widmark Estimator Card */}
-                <div className="p-4 sm:p-5 rounded-xl bg-[#111215] border border-white/[0.08] text-xs">
+                <div className="p-4 sm:p-5 rounded-sm bg-[#111215] border border-white/[0.08] text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                     <span className="text-zinc-200 font-semibold text-sm">{t.simulator.calcTitle}</span>
-                    <span className="text-[#ff922b] font-display font-bold tabular-nums text-sm">
+                    <span className="text-[#fb923c] font-display font-bold tabular-nums text-sm">
                       {t.simulator.calcEst.replace('{bac}', estimatedBac.toFixed(3))}
                     </span>
                   </div>
@@ -1237,7 +1237,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setDrinksCount(Math.max(0, drinksCount - 1))}
-                          className="w-7 h-7 rounded-lg bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
+                          className="w-7 h-7 rounded-sm bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
                         >
                           -
                         </button>
@@ -1245,7 +1245,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setDrinksCount(drinksCount + 1)}
-                          className="w-7 h-7 rounded-lg bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
+                          className="w-7 h-7 rounded-sm bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
                         >
                           +
                         </button>
@@ -1257,7 +1257,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setHoursElapsed(Math.max(1, hoursElapsed - 1))}
-                          className="w-7 h-7 rounded-lg bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
+                          className="w-7 h-7 rounded-sm bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
                         >
                           -
                         </button>
@@ -1265,7 +1265,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setHoursElapsed(hoursElapsed + 1)}
-                          className="w-7 h-7 rounded-lg bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
+                          className="w-7 h-7 rounded-sm bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
                         >
                           +
                         </button>
@@ -1276,7 +1276,7 @@ export default function App() {
                       <select
                         value={userWeight}
                         onChange={(e) => setUserWeight(parseInt(e.target.value))}
-                        className="h-7 rounded-lg bg-[#1b1d23] border border-white/10 px-2 text-zinc-200 w-full"
+                        className="h-7 rounded-sm bg-[#1b1d23] border border-white/10 px-2 text-zinc-200 w-full"
                       >
                         <option value="55">55 kg</option>
                         <option value="60">60 kg</option>
@@ -1289,12 +1289,12 @@ export default function App() {
                       <span className="text-zinc-400 block mb-1.5">
                         {lang === 'tr' ? 'Dağılım (r)' : lang === 'de' ? 'Faktor (r)' : 'Factor (r)'}
                       </span>
-                      <div className="flex items-center h-7 rounded-lg bg-[#1b1d23] border border-white/10 p-0.5">
+                      <div className="flex items-center h-7 rounded-sm bg-[#1b1d23] border border-white/10 p-0.5">
                         <button
                           type="button"
                           onClick={() => setUserGender('male')}
-                          className={`flex-1 h-full rounded-md text-[11px] font-semibold transition-colors tabular-nums ${
-                            userGender === 'male' ? 'bg-[#e8590c] text-white' : 'text-zinc-400 hover:text-zinc-200'
+                          className={`flex-1 h-full rounded-sm text-[11px] font-semibold transition-colors tabular-nums ${
+                            userGender === 'male' ? 'bg-[#ea580c] text-white' : 'text-zinc-400 hover:text-zinc-200'
                           }`}
                           title="r = 0.68"
                         >
@@ -1303,8 +1303,8 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setUserGender('female')}
-                          className={`flex-1 h-full rounded-md text-[11px] font-semibold transition-colors tabular-nums ${
-                            userGender === 'female' ? 'bg-[#e8590c] text-white' : 'text-zinc-400 hover:text-zinc-200'
+                          className={`flex-1 h-full rounded-sm text-[11px] font-semibold transition-colors tabular-nums ${
+                            userGender === 'female' ? 'bg-[#ea580c] text-white' : 'text-zinc-400 hover:text-zinc-200'
                           }`}
                           title="r = 0.55"
                         >
