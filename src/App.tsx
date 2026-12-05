@@ -225,6 +225,10 @@ export default function App() {
   const [subscribeSubmitted, setSubscribeSubmitted] = useState<boolean>(false);
 
   useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  useEffect(() => {
     synth.enabled = soundEnabled;
   }, [soundEnabled]);
 
@@ -499,41 +503,33 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#111215] text-zinc-100 flex flex-col font-sans selection:bg-[#e8590c]/25 selection:text-orange-200">
+    <div className="min-h-screen bg-paper text-ink flex flex-col font-sans">
       
-      {/* 1. TOP BAR: Clean 3-Zone Hardware Navigation */}
-      <header className="sticky top-0 z-50 bg-[#111215]/90 backdrop-blur-md border-b border-white/[0.08]">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-5 sm:px-6 py-3.5">
+      {/* 1. TOP BAR */}
+      <header className="sticky top-0 z-50 bg-paper/95 backdrop-blur-sm border-b border-rule">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-5 sm:px-8 py-4">
           
-          {/* Zone 1: Brand Wordmark */}
-          <a href="#" className="flex items-center gap-2.5 text-white whitespace-nowrap shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-[#181a1f] border border-white/10 flex items-center justify-center">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#e8590c]"></span>
-            </div>
-            <span className="font-display font-bold text-lg text-white tracking-tight">AlcoholiCar</span>
+          <a href="#" className="flex items-center whitespace-nowrap shrink-0">
+            <span className="font-display font-bold text-lg text-ink tracking-tight">Alcoholi<span className="text-accent">Car</span></span>
           </a>
 
-          {/* Zone 2: Primary Navigation */}
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-zinc-400">
-            <a href="#problem" className="hover:text-white transition-colors whitespace-nowrap shrink-0">{t.nav.problem}</a>
-            <a href="#how-it-works" className="hover:text-white transition-colors whitespace-nowrap shrink-0">{t.nav.howItWorks}</a>
-            <a href="#simulator" className="hover:text-white transition-colors whitespace-nowrap shrink-0">{t.nav.simulator}</a>
-            <a href="#features" className="hover:text-white transition-colors whitespace-nowrap shrink-0">{t.nav.features}</a>
-            <a href="#team" className="hover:text-white transition-colors whitespace-nowrap shrink-0">{t.nav.team}</a>
+          <nav className="hidden lg:flex items-center gap-8 text-sm text-ink-2">
+            <a href="#problem" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.problem}</a>
+            <a href="#how-it-works" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.howItWorks}</a>
+            <a href="#simulator" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.simulator}</a>
+            <a href="#features" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.features}</a>
+            <a href="#team" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.team}</a>
           </nav>
 
-          {/* Zone 3: Language Switch + Primary Action + Mobile Drawer */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="flex items-center p-0.5 rounded-lg bg-[#181a1f] border border-white/10 text-xs font-medium">
+            <div className="flex items-center border border-rule font-mono text-[11px]">
               {(['tr', 'en', 'de'] as Language[]).map((l) => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => setLang(l)}
-                  className={`px-2.5 py-1 rounded-md transition-colors uppercase ${
-                    lang === l
-                      ? 'bg-[#e8590c] text-white font-semibold'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                  className={`px-2.5 py-1.5 transition-colors uppercase ${
+                    lang === l ? 'bg-ink text-paper' : 'text-ink-3 hover:text-ink'
                   }`}
                 >
                   {l}
@@ -547,19 +543,18 @@ export default function App() {
                 const el = document.getElementById('simulator');
                 el?.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="px-4 py-2 rounded-lg text-xs font-semibold text-zinc-950 bg-zinc-100 hover:bg-white transition-colors whitespace-nowrap shrink-0 hidden sm:flex items-center gap-2 tactile-press"
+              className="btn-secondary px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 hidden sm:inline-flex"
             >
-              <Activity className="w-3.5 h-3.5 text-[#e8590c]" />
               <span>{t.nav.trySimulator}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg bg-[#181a1f] border border-white/10 text-zinc-300 hover:text-white"
+              className="lg:hidden p-2 border border-rule text-ink hover:bg-paper-2"
               aria-label="Toggle navigation menu"
             >
-              {mobileMenuOpen ? <CloseIcon className="w-5 h-5 text-[#e8590c]" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <CloseIcon className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
 
@@ -567,149 +562,126 @@ export default function App() {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-[#16181d] border-t border-white/[0.08] px-6 py-4 space-y-3 text-sm">
-            <nav className="flex flex-col space-y-1">
+          <div className="lg:hidden bg-paper border-t border-rule px-5 sm:px-8 py-4 space-y-4 text-sm">
+            <nav className="flex flex-col">
               {[
                 { href: '#problem', label: t.nav.problem },
                 { href: '#how-it-works', label: t.nav.howItWorks },
                 { href: '#simulator', label: t.nav.simulator },
                 { href: '#features', label: t.nav.features },
                 { href: '#team', label: t.nav.team }
-              ].map((item) => (
+              ].map((item, i) => (
                 <a
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 text-zinc-300 hover:text-white border-b border-white/[0.05] flex items-center justify-between font-medium"
+                  className="py-3 text-ink border-b border-rule flex items-center gap-4"
                 >
+                  <span className="font-mono text-[11px] text-accent">0{i + 1}</span>
                   <span>{item.label}</span>
-                  <ChevronRight className="w-4 h-4 text-zinc-600" />
                 </a>
               ))}
             </nav>
 
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setShow3dSim(true);
-                }}
-                className="w-full py-2.5 text-white font-semibold flex items-center justify-center gap-2 tactile-btn-orange"
-              >
-                <Car className="w-4 h-4" />
-                <span>{t.simulator.experience3dBtn}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setShow3dSim(true);
+              }}
+              className="btn-primary w-full py-3 font-medium"
+            >
+              <Car className="w-4 h-4" />
+              <span>{t.simulator.experience3dBtn}</span>
+            </button>
           </div>
         )}
       </header>
 
-      {/* 2. HERO SECTION: Clean Automotive Industrial Design */}
-      <section className="relative pt-12 pb-16 lg:pt-16 lg:pb-24 border-b border-white/[0.08] bg-[#111215] overflow-hidden">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6">
+      {/* 2. HERO */}
+      <section className="border-b border-rule">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
           
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
-            
-            <div className="lg:col-span-8 space-y-5 text-left">
-              {/* Unboxed Clean Metadata Line */}
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-zinc-400">
-                <span className="w-2 h-2 rounded-full bg-[#e8590c]"></span>
-                <span className="text-zinc-200 font-semibold">{t.hero.badgeStatus}</span>
-                <span className="text-zinc-600">·</span>
-                <span className="text-[#40c057] font-medium">{t.hero.badgePhase}</span>
-              </div>
-
-              {/* Clean Geometric Display Headline */}
-              <h1 className="font-display font-bold text-4xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-[1.06]">
-                {t.hero.titleLine1} <br />
-                <span className="text-zinc-400">{t.hero.titleLine2}</span>
-              </h1>
-
-              {/* Human-Centered Description */}
-              <p className="text-base text-zinc-300 leading-relaxed max-w-2xl">
-                {t.hero.subtitle}
-              </p>
-
-              {/* Smooth Tactile Action Controls */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShow3dSim(true)}
-                  className="px-5 py-3 text-white font-semibold text-sm flex items-center gap-2 whitespace-nowrap shrink-0 tactile-btn-orange"
-                >
-                  <Car className="w-4 h-4" />
-                  <span>{t.simulator.experience3dBtn}</span>
-                </button>
-
-                <a
-                  href="#simulator"
-                  className="px-5 py-3 text-zinc-100 font-semibold text-sm flex items-center gap-2 whitespace-nowrap shrink-0 tactile-btn-metal"
-                >
-                  <Activity className="w-4 h-4 text-[#e8590c]" />
-                  <span>{t.hero.trySimBtn}</span>
-                </a>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHeroViewMode('blueprint');
-                    document.getElementById('cockpit-plate')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="px-4 py-3 rounded-xl bg-[#181a1f] hover:bg-[#20232a] border border-white/[0.08] text-zinc-300 font-medium text-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-                >
-                  <span>{t.hero.seeHowBtn}</span>
-                  <ChevronRight className="w-4 h-4 text-zinc-500" />
-                </button>
-
-                {/* Audio Switch */}
-                <button
-                  type="button"
-                  onClick={() => setSoundEnabled(!soundEnabled)}
-                  className="px-3.5 py-3 rounded-xl bg-[#181a1f] border border-white/[0.08] text-zinc-300 hover:text-white transition-colors flex items-center gap-2 text-xs font-medium"
-                  title={soundEnabled ? t.hero.soundOn : t.hero.soundOff}
-                >
-                  {soundEnabled ? <Volume2 className="w-4 h-4 text-[#e8590c]" /> : <VolumeX className="w-4 h-4 text-zinc-500" />}
-                  <span>{soundEnabled ? t.hero.soundOn : t.hero.soundOff}</span>
-                </button>
-              </div>
+          <div className="lg:col-span-5 px-5 sm:px-8 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))] pt-14 pb-12 lg:py-20 lg:border-r border-rule flex flex-col justify-center">
+            <div className="font-mono text-[11px] tracking-wider uppercase text-accent mb-7 flex flex-wrap gap-x-2">
+              <span>{t.hero.badgeStatus}</span>
+              <span className="text-ink-3">·</span>
+              <span className="text-ink-3">{t.hero.badgePhase}</span>
             </div>
 
-            {/* Right 4 Cols: Clean Project Stage Summary Card */}
-            <div className="lg:col-span-4 rounded-2xl border border-white/[0.08] bg-[#16181d] p-5 space-y-3">
-              <div className="text-xs font-medium text-zinc-400 border-b border-white/[0.06] pb-2.5 flex items-center justify-between">
-                <span>{t.hero.stageBoxHeader}</span>
-                <span className="w-2 h-2 rounded-full bg-[#e8590c]"></span>
-              </div>
-              <div className="flex items-center justify-between gap-2 py-1">
-                <span className="text-xs text-zinc-400">{t.hero.stageLabel}</span>
-                <span className="text-sm text-[#ff922b] font-semibold text-right">{t.hero.stageValue}</span>
-              </div>
-              <p className="text-xs text-zinc-400 leading-relaxed pt-1 border-t border-white/[0.06]">
-                {t.hero.stageNote}
-              </p>
+            <h1 className="font-display font-semibold text-4xl sm:text-5xl text-ink tracking-tight leading-[1.05]">
+              {t.hero.titleLine1}{' '}
+              <span className="text-ink-2">{t.hero.titleLine2}</span>
+            </h1>
+
+            <p className="mt-6 text-base text-ink-2 leading-relaxed max-w-xl">
+              {t.hero.subtitle}
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShow3dSim(true)}
+                className="btn-primary px-5 py-3 text-sm font-medium whitespace-nowrap"
+              >
+                <Car className="w-4 h-4" />
+                <span>{t.simulator.experience3dBtn}</span>
+              </button>
+
+              <a href="#simulator" className="btn-secondary px-5 py-3 text-sm font-medium whitespace-nowrap">
+                <span>{t.hero.trySimBtn}</span>
+              </a>
             </div>
 
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  setHeroViewMode('blueprint');
+                  document.getElementById('cockpit-plate')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="text-ink underline decoration-rule underline-offset-4 hover:decoration-ink inline-flex items-center gap-1"
+              >
+                <span>{t.hero.seeHowBtn}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className="text-ink-3 hover:text-ink inline-flex items-center gap-1.5 text-xs"
+                title={soundEnabled ? t.hero.soundOn : t.hero.soundOff}
+              >
+                {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                <span>{soundEnabled ? t.hero.soundOn : t.hero.soundOff}</span>
+              </button>
+            </div>
+
+            {/* Project stage */}
+            <dl className="mt-10 border-t border-rule pt-4 text-sm">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="font-mono text-[11px] uppercase tracking-wider text-ink-3">{t.hero.stageLabel}</dt>
+                <dd className="text-accent font-medium text-right">{t.hero.stageValue}</dd>
+              </div>
+              <p className="mt-2 text-xs text-ink-3 leading-relaxed">{t.hero.stageNote}</p>
+            </dl>
           </div>
 
-          {/* Cockpit Photo & Wiring Schematic Showcase */}
-          <div id="cockpit-plate" className="mt-10 rounded-2xl border border-white/[0.08] bg-[#16181d] p-3 sm:p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-3 border-b border-white/[0.06] mb-3">
-              <div className="flex items-center gap-2.5 text-sm font-medium text-zinc-200">
-                <span className="w-2 h-2 rounded-full bg-[#e8590c]"></span>
-                <span>
-                  {heroViewMode === 'photo'
-                    ? lang === 'tr' ? 'Araç Kokpit Entegrasyonu' : lang === 'de' ? 'Cockpit-Integration' : 'Vehicle Cockpit Integration'
-                    : lang === 'tr' ? 'Sistem Bağlantı ve Akış Şeması' : lang === 'de' ? 'System-Schaltplan' : 'System Wiring Schematic'}
-                </span>
-              </div>
+          {/* Cockpit Photo & Wiring Schematic */}
+          <div id="cockpit-plate" className="lg:col-span-7 flex flex-col border-t lg:border-t-0 border-rule">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-3 border-b border-rule">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink-3">
+                {heroViewMode === 'photo'
+                  ? lang === 'tr' ? 'Araç Kokpit Entegrasyonu' : lang === 'de' ? 'Cockpit-Integration' : 'Vehicle Cockpit Integration'
+                  : lang === 'tr' ? 'Sistem Bağlantı ve Akış Şeması' : lang === 'de' ? 'System-Schaltplan' : 'System Wiring Schematic'}
+              </span>
 
-              <div className="flex items-center p-1 rounded-lg bg-[#111215] border border-white/[0.08] text-xs font-medium">
+              <div className="flex items-center border border-rule text-xs">
                 <button
                   type="button"
                   onClick={() => setHeroViewMode('photo')}
-                  className={`px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 ${
-                    heroViewMode === 'photo' ? 'bg-[#e8590c] text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                  className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 ${
+                    heroViewMode === 'photo' ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink'
                   }`}
                 >
                   <Camera className="w-3.5 h-3.5" />
@@ -718,8 +690,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setHeroViewMode('blueprint')}
-                  className={`px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 ${
-                    heroViewMode === 'blueprint' ? 'bg-[#e8590c] text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                  className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 border-l border-rule ${
+                    heroViewMode === 'blueprint' ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink'
                   }`}
                 >
                   <GitBranch className="w-3.5 h-3.5" />
@@ -729,65 +701,54 @@ export default function App() {
             </div>
 
             {heroViewMode === 'photo' ? (
-              <div className="relative w-full overflow-hidden rounded-xl border border-white/[0.08] h-[320px] sm:h-[400px] lg:h-[480px] bg-[#111215]">
+              <div className="relative w-full flex-1 min-h-[340px] sm:min-h-[440px] overflow-hidden bg-panel">
                 <img
                   src={cockpitRealPhoto}
                   onError={(e) => {
                     e.currentTarget.src = '/cockpit_real.jpg';
                   }}
                   alt="Real debadged car cockpit interior with unbranded steering wheel"
-                  className="w-full h-full object-cover"
+                  className="absolute inset-0 w-full h-full object-cover"
                   loading="eager"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#111215] via-[#111215]/30 to-transparent"></div>
 
-                {/* Clean Hardware Summary Overlay */}
-                <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl bg-[#111215]/90 backdrop-blur-md border border-white/10 text-xs">
-                  <div>
-                    <div className="text-white font-semibold text-sm flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#37b24d]"></span>
-                      <span>{t.hero.telemetryRelayTitle}</span>
-                    </div>
-                    <div className="text-zinc-400 mt-0.5">{t.hero.telemetryRelayDesc}</div>
+                <div className="absolute left-4 right-4 bottom-4 sm:right-auto sm:left-6 sm:bottom-6 sm:max-w-md bg-paper border-l-[3px] border-accent px-4 py-3.5">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-ink-3">{t.hero.telemetryChip} · {t.hero.telemetrySolenoid}</div>
+                  <div className="mt-1 font-medium text-ink flex items-center gap-2">
+                    <span>{t.hero.telemetryRelayTitle}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#15803d] border border-[#15803d]/40 px-1.5 py-0.5">{t.hero.telemetryReady}</span>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-3 text-zinc-300">
-                    <span className="text-zinc-400">{t.hero.telemetryChip}</span>
-                    <span className="text-zinc-600 hidden md:inline">·</span>
-                    <span className="text-zinc-300 hidden md:inline">{t.hero.telemetrySolenoid}</span>
-                    <span className="px-2.5 py-1 rounded-md bg-[#132217] text-[#40c057] border border-[#37b24d]/30 font-semibold">
-                      {t.hero.telemetryReady}
-                    </span>
-                  </div>
+                  <div className="mt-1 text-xs text-ink-2 leading-relaxed">{t.hero.telemetryRelayDesc}</div>
                 </div>
               </div>
             ) : (
-              <CockpitBlueprint
-                isRelayArmed={bacValue < 0.05}
-                bacLevel={bacValue}
-                lang={lang}
-                intakeMode={intakeMode}
-              />
+              <div className="flex-1 p-3 sm:p-4 bg-panel">
+                <CockpitBlueprint
+                  isRelayArmed={bacValue < 0.05}
+                  bacLevel={bacValue}
+                  lang={lang}
+                  intakeMode={intakeMode}
+                />
+              </div>
             )}
-
-            {/* Key Targets Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-3 mt-3 border-t border-white/[0.06] text-xs">
-              <div className="p-3.5 rounded-xl bg-[#111215] border border-white/[0.06] flex items-center justify-between">
-                <span className="text-zinc-400 font-medium">{t.hero.metricResponseLabel}</span>
-                <span className="text-white font-display font-bold text-sm tabular-nums">{t.hero.metricResponse}</span>
-              </div>
-              <div className="p-3.5 rounded-xl bg-[#111215] border border-white/[0.06] flex items-center justify-between">
-                <span className="text-zinc-400 font-medium">{t.hero.metricRelayLabel}</span>
-                <span className="text-[#ff922b] font-display font-bold text-sm tabular-nums">{t.hero.metricRelay}</span>
-              </div>
-              <div className="p-3.5 rounded-xl bg-[#111215] border border-white/[0.06] flex items-center justify-between">
-                <span className="text-zinc-400 font-medium">{t.hero.metricLimitLabel}</span>
-                <span className="text-[#40c057] font-display font-bold text-sm tabular-nums">{t.hero.metricLimit}</span>
-              </div>
-            </div>
-
           </div>
 
+        </div>
+
+        {/* Key figures strip */}
+        <div className="border-t border-rule">
+          <dl className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-3">
+            {[
+              { k: t.hero.metricResponseLabel, v: t.hero.metricResponse },
+              { k: t.hero.metricRelayLabel, v: t.hero.metricRelay },
+              { k: t.hero.metricLimitLabel, v: t.hero.metricLimit }
+            ].map((m, i) => (
+              <div key={m.k} className={`px-5 sm:px-8 py-6 sm:py-8 border-rule ${i > 0 ? 'border-t sm:border-t-0 sm:border-l' : ''}`}>
+                <dt className="font-mono text-[11px] uppercase tracking-wider text-ink-3">{m.k}</dt>
+                <dd className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink tabular-nums">{m.v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
