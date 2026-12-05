@@ -25,6 +25,8 @@ import CarSimulator3D from './components/CarSimulator3D.tsx';
 import CockpitBlueprint from './components/CockpitBlueprint.tsx';
 import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
+import HeroDevice3D from './components/HeroDevice3D.tsx';
+import { motion, useInView, animate } from 'motion/react';
 import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
 
 // Web Audio API Synthesizer with mechanical relay snap, starter motor crank & failed solenoid sounds
@@ -183,15 +185,51 @@ class AudioSynth {
 
 const synth = new AudioSynth();
 
+function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+      transition={{ duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Animates the first number inside a label like "< 2.8 sn" or "0,050%" when it scrolls into view. */
+function CountUp({ value }: { value: string }) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true });
+  const match = value.match(/\d+(?:[.,]\d+)?/);
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    if (!inView || !match) return;
+    const raw = match[0];
+    const sep = raw.includes(',') ? ',' : '.';
+    const decimals = raw.split(/[.,]/)[1]?.length ?? 0;
+    const target = parseFloat(raw.replace(',', '.'));
+    const controls = animate(0, target, {
+      duration: 1.4,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (v) => setShown(value.replace(raw, v.toFixed(decimals).replace('.', sep))),
+    });
+    return () => controls.stop();
+  }, [inView]);
+  return <span ref={ref}>{shown}</span>;
+}
+
 const stripIndex = (s: string) => s.replace(/^\s*\d+\.\s*/, '');
 
 function SectionIntro({ badge, title, desc }: { badge: string; title: string; desc?: string }) {
   return (
-    <div className="lg:col-span-4">
+    <Reveal className="lg:col-span-4">
       <div className="font-mono text-[11px] tracking-wider uppercase text-accent mb-5">{badge}</div>
-      <h2 className="font-display font-semibold text-3xl sm:text-4xl text-ink tracking-tight leading-[1.1]">{title}</h2>
+      <h2 className="font-display font-medium text-4xl sm:text-5xl text-ink tracking-[-0.04em] leading-[1]">{title}</h2>
       {desc && <p className="mt-5 text-ink-2 leading-relaxed">{desc}</p>}
-    </div>
+    </Reveal>
   );
 }
 
@@ -199,14 +237,14 @@ function NumberedRows({ rows }: { rows: { title: string; desc: string; note: str
   return (
     <div className="lg:col-span-8 border-t border-ink">
       {rows.map((row, i) => (
-        <div key={i} className="grid grid-cols-[2.5rem_1fr] md:grid-cols-[3rem_14rem_1fr] gap-x-4 md:gap-x-8 gap-y-2 py-7 border-b border-rule">
+        <Reveal key={i} delay={i * 0.08} className="grid grid-cols-[2.5rem_1fr] md:grid-cols-[3rem_14rem_1fr] gap-x-4 md:gap-x-8 gap-y-2 py-7 border-b border-rule">
           <div className="font-mono text-xs text-accent pt-1">{String(i + 1).padStart(2, '0')}</div>
           <h3 className="font-display font-semibold text-lg text-ink leading-snug">{stripIndex(row.title)}</h3>
           <div className="col-start-2 md:col-start-3 md:row-start-1">
             <p className="text-ink-2 leading-relaxed">{row.desc}</p>
             <div className="mt-3 font-mono text-[11px] uppercase tracking-wider text-ink-3">{row.note}</div>
           </div>
-        </div>
+        </Reveal>
       ))}
     </div>
   );
@@ -534,7 +572,7 @@ export default function App() {
       
       {/* 1. TOP BAR */}
       <header className="sticky top-0 z-50 bg-paper/95 backdrop-blur-sm border-b border-rule">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-5 sm:px-8 py-4">
+        <div className="max-w-[96rem] mx-auto flex items-center justify-between gap-4 px-5 sm:px-8 lg:px-12 py-4">
           
           <a href="#" className="flex items-center whitespace-nowrap shrink-0">
             <span className="font-display font-bold text-lg text-ink tracking-tight">Alcoholi<span className="text-accent">Car</span></span>
@@ -626,76 +664,97 @@ export default function App() {
       </header>
 
       {/* 2. HERO */}
-      <section className="border-b border-rule">
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          
-          <div className="lg:col-span-5 px-5 sm:px-8 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))] pt-14 pb-12 lg:py-20 lg:border-r border-rule flex flex-col justify-center">
-            <div className="font-mono text-[11px] tracking-wider uppercase text-accent mb-7 flex flex-wrap gap-x-2">
-              <span>{t.hero.badgeStatus}</span>
-              <span className="text-ink-3">·</span>
-              <span className="text-ink-3">{t.hero.badgePhase}</span>
-            </div>
+      <section className="relative grain overflow-hidden border-b border-rule">
+        <div className="relative max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 min-h-[calc(100svh-4.5rem)] grid grid-rows-[auto_1fr_auto] pt-8 lg:pt-10 pb-8 lg:pb-10">
 
-            <h1 className="font-display font-semibold text-4xl sm:text-5xl text-ink tracking-tight leading-[1.05]">
+          {/* Top row: giant title + research note */}
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-8">
+            <motion.h1
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+              className="font-display font-medium text-[clamp(2.75rem,6.4vw,6.75rem)] leading-[0.92] tracking-[-0.045em] text-ink max-w-[15ch]"
+            >
               {t.hero.titleLine1}{' '}
-              <span className="text-ink-2">{t.hero.titleLine2}</span>
-            </h1>
+              <span className="text-ink-3">{t.hero.titleLine2}</span>
+            </motion.h1>
 
-            <p className="mt-6 text-base text-ink-2 leading-relaxed max-w-xl">
-              {t.hero.subtitle}
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setShow3dSim(true)}
-                className="btn-primary px-5 py-3 text-sm font-medium whitespace-nowrap"
-              >
-                <Car className="w-4 h-4" />
-                <span>{t.simulator.experience3dBtn}</span>
-              </button>
-
-              <a href="#simulator" className="btn-secondary px-5 py-3 text-sm font-medium whitespace-nowrap">
-                <span>{t.hero.trySimBtn}</span>
-              </a>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-              <button
-                type="button"
-                onClick={() => {
-                  setHeroViewMode('blueprint');
-                  document.getElementById('cockpit-plate')?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="text-ink underline decoration-rule underline-offset-4 hover:decoration-ink inline-flex items-center gap-1"
-              >
-                <span>{t.hero.seeHowBtn}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSoundEnabled(!soundEnabled)}
-                className="text-ink-3 hover:text-ink inline-flex items-center gap-1.5 text-xs"
-                title={soundEnabled ? t.hero.soundOn : t.hero.soundOff}
-              >
-                {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-                <span>{soundEnabled ? t.hero.soundOn : t.hero.soundOff}</span>
-              </button>
-            </div>
-
-            {/* Project stage */}
-            <dl className="mt-10 border-t border-rule pt-4 text-sm">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-ink-3">{t.hero.stageLabel}</dt>
-                <dd className="text-accent font-medium text-right">{t.hero.stageValue}</dd>
-              </div>
-              <p className="mt-2 text-xs text-ink-3 leading-relaxed">{t.hero.stageNote}</p>
-            </dl>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.5 }}
+              className="lg:max-w-[16rem] lg:pt-3 text-xs leading-relaxed"
+            >
+              <div className="font-medium text-ink">{t.hero.stageBoxHeader}</div>
+              <div className="mt-1 text-accent">{t.hero.stageValue}</div>
+              <p className="mt-2 text-ink-3">{t.hero.stageNote}</p>
+            </motion.div>
           </div>
 
-          {/* Cockpit Photo & Wiring Schematic */}
-          <div id="cockpit-plate" className="lg:col-span-7 flex flex-col border-t lg:border-t-0 border-rule">
+          {/* Center stage: triangle + live 3D device */}
+          <div className="relative min-h-[300px] sm:min-h-[340px] lg:-mt-24 -mx-5 sm:mx-0">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.85 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1.2, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+              className="hero-triangle absolute left-1/2 bottom-0 -translate-x-1/2 w-[min(84vw,36rem)] aspect-[1.15/1] opacity-95"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1.1, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute inset-0"
+            >
+              <HeroDevice3D className="absolute inset-0" />
+            </motion.div>
+          </div>
+
+          {/* Bottom row: description + actions / big wordmark */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.7 }}
+            className="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 pt-6"
+          >
+            <div className="max-w-sm">
+              <div className="text-xs font-medium text-ink">{t.hero.badgeStatus}</div>
+              <p className="mt-2 text-xs text-ink-3 leading-relaxed">{t.hero.subtitle}</p>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShow3dSim(true)}
+                  className="btn-primary px-5 py-2.5 text-sm font-medium whitespace-nowrap"
+                >
+                  <Car className="w-4 h-4" />
+                  <span>{t.simulator.experience3dBtn}</span>
+                </button>
+                <a href="#simulator" className="btn-secondary px-5 py-2.5 text-sm font-medium whitespace-nowrap">
+                  <span>{t.hero.trySimBtn}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSoundEnabled(!soundEnabled)}
+                  className="text-ink-3 hover:text-ink inline-flex items-center gap-1.5 text-xs px-1"
+                  title={soundEnabled ? t.hero.soundOn : t.hero.soundOff}
+                >
+                  {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                  <span>{soundEnabled ? t.hero.soundOn : t.hero.soundOff}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:text-right">
+              <div className="font-display font-medium text-3xl sm:text-4xl tracking-[-0.03em] text-ink">AlcoholiCar</div>
+              <div className="font-display text-2xl sm:text-3xl tracking-[-0.03em] text-ink-2">{t.hero.badgePhase}</div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* 2b. COCKPIT & SCHEMATIC + KEY FIGURES */}
+      <section className="border-b border-rule">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24">
+          <Reveal><div id="cockpit-plate" className="flex flex-col border border-rule bg-paper-2">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-3 border-b border-rule">
               <span className="font-mono text-[11px] uppercase tracking-wider text-ink-3">
                 {heroViewMode === 'photo'
@@ -728,7 +787,7 @@ export default function App() {
             </div>
 
             {heroViewMode === 'photo' ? (
-              <div className="relative w-full flex-1 min-h-[340px] sm:min-h-[440px] overflow-hidden bg-panel">
+              <div className="relative w-full flex-1 min-h-[360px] sm:min-h-[520px] overflow-hidden bg-panel">
                 <img
                   src={cockpitRealPhoto}
                   onError={(e) => {
@@ -743,7 +802,7 @@ export default function App() {
                   <div className="font-mono text-[10px] uppercase tracking-wider text-ink-3">{t.hero.telemetryChip} · {t.hero.telemetrySolenoid}</div>
                   <div className="mt-1 font-medium text-ink flex items-center gap-2">
                     <span>{t.hero.telemetryRelayTitle}</span>
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#15803d] border border-[#15803d]/40 px-1.5 py-0.5">{t.hero.telemetryReady}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#22c55e] border border-[#22c55e]/40 px-1.5 py-0.5">{t.hero.telemetryReady}</span>
                   </div>
                   <div className="mt-1 text-xs text-ink-2 leading-relaxed">{t.hero.telemetryRelayDesc}</div>
                 </div>
@@ -758,22 +817,18 @@ export default function App() {
                 />
               </div>
             )}
-          </div>
+          </div></Reveal>
 
-        </div>
-
-        {/* Key figures strip */}
-        <div className="border-t border-rule">
-          <dl className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-3">
+          <dl className="mt-0 grid grid-cols-1 sm:grid-cols-3 border-x border-b border-rule">
             {[
               { k: t.hero.metricResponseLabel, v: t.hero.metricResponse },
               { k: t.hero.metricRelayLabel, v: t.hero.metricRelay },
               { k: t.hero.metricLimitLabel, v: t.hero.metricLimit }
             ].map((m, i) => (
-              <div key={m.k} className={`px-5 sm:px-8 py-6 sm:py-8 border-rule ${i > 0 ? 'border-t sm:border-t-0 sm:border-l' : ''}`}>
+              <Reveal key={m.k} delay={i * 0.1} className={`px-6 sm:px-8 py-8 sm:py-10 border-rule ${i > 0 ? 'border-t sm:border-t-0 sm:border-l' : ''}`}>
                 <dt className="font-mono text-[11px] uppercase tracking-wider text-ink-3">{m.k}</dt>
-                <dd className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink tabular-nums">{m.v}</dd>
-              </div>
+                <dd className="mt-3 font-display text-5xl sm:text-6xl font-medium tracking-[-0.04em] text-ink tabular-nums"><CountUp value={m.v} /></dd>
+              </Reveal>
             ))}
           </dl>
         </div>
@@ -781,7 +836,7 @@ export default function App() {
 
       {/* 3. THE PROBLEM SECTION */}
       <section id="problem" className="border-b border-rule">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
           <SectionIntro badge={t.problem.badge} title={t.problem.title} desc={t.problem.desc} />
           <NumberedRows
             rows={[
@@ -795,7 +850,7 @@ export default function App() {
 
       {/* 4. HOW IT WORKS */}
       <section id="how-it-works" className="border-b border-rule bg-paper-2/60">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
           <SectionIntro badge={t.howItWorks.badge} title={t.howItWorks.title} desc={t.howItWorks.desc} />
           <NumberedRows
             rows={[
@@ -809,12 +864,12 @@ export default function App() {
 
       {/* 5. INTERACTIVE TEST & CALIBRATION BENCH */}
       <section id="simulator" className="border-b border-rule bg-paper-2/60">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24">
           
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-end mb-10">
             <div className="lg:col-span-8">
               <div className="font-mono text-[11px] tracking-wider uppercase text-accent mb-5">{t.simulator.badge}</div>
-              <h2 className="font-display font-semibold text-3xl sm:text-4xl text-ink tracking-tight leading-[1.1]">
+              <h2 className="font-display font-medium text-4xl sm:text-5xl text-ink tracking-[-0.04em] leading-[1]">
                 {t.simulator.title}
               </h2>
               <p className="mt-5 text-ink-2 leading-relaxed max-w-2xl">
@@ -1349,7 +1404,7 @@ export default function App() {
 
       {/* 6. ARCHITECTURE */}
       <section id="features" className="border-b border-rule">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 mb-12">
             <SectionIntro badge={t.features.badge} title={t.features.title} desc={t.features.desc} />
           </div>
@@ -1363,7 +1418,8 @@ export default function App() {
               { icon: <Car className="w-4 h-4" />, title: t.features.feat5Title, desc: t.features.feat5Desc, tag: t.features.feat5Tag },
               { icon: <Smartphone className="w-4 h-4" />, title: t.features.feat6Title, desc: t.features.feat6Desc, tag: t.features.feat6Tag }
             ].map((feat, idx) => (
-              <div key={idx} className="p-6 sm:p-8 border-r border-b border-rule flex flex-col">
+              <Reveal key={idx} delay={(idx % 3) * 0.08} className="group relative p-6 sm:p-8 border-r border-b border-rule flex flex-col transition-colors hover:bg-paper-2">
+                <span className="absolute left-0 top-0 h-[2px] w-0 bg-accent transition-all duration-500 group-hover:w-full" />
                 <div className="flex items-center justify-between text-ink">
                   {feat.icon}
                   <span className="font-mono text-[11px] text-ink-3">M-{String(idx + 1).padStart(2, '0')}</span>
@@ -1371,7 +1427,7 @@ export default function App() {
                 <h3 className="mt-6 font-display font-semibold text-lg text-ink">{feat.title}</h3>
                 <p className="mt-2 text-sm text-ink-2 leading-relaxed flex-1">{feat.desc}</p>
                 <div className="mt-6 font-mono text-[11px] uppercase tracking-wider text-ink-3">{feat.tag}</div>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -1379,7 +1435,7 @@ export default function App() {
 
       {/* 7. DEVELOPMENT TEAM */}
       <section id="team" className="border-b border-rule bg-paper-2/60">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 mb-12">
             <SectionIntro badge={t.team.badge} title={t.team.title} desc={t.team.desc} />
           </div>
@@ -1413,7 +1469,7 @@ export default function App() {
 
       {/* 8. FAQ & PROJECT UPDATES */}
       <section className="border-b border-rule">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
           <div className="lg:col-span-4">
             <SectionIntro badge="FAQ" title={t.faq.title} desc={t.faq.desc} />
           </div>
@@ -1439,7 +1495,7 @@ export default function App() {
               <p className="mt-2 text-ink-2 max-w-md">{t.faq.formDesc}</p>
 
               {subscribeSubmitted ? (
-                <div className="mt-5 inline-flex items-center gap-2 border border-[#15803d]/40 text-[#15803d] px-4 py-3 text-sm">
+                <div className="mt-5 inline-flex items-center gap-2 border border-[#22c55e]/40 text-[#22c55e] px-4 py-3 text-sm">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{t.faq.formSuccess}</span>
                 </div>
@@ -1451,7 +1507,7 @@ export default function App() {
                     placeholder={t.faq.formPlaceholder}
                     value={subscribeEmail}
                     onChange={(e) => setSubscribeEmail(e.target.value)}
-                    className="flex-1 min-w-0 px-4 py-3 bg-paper border border-ink sm:border-r-0 text-ink text-sm placeholder:text-ink-3 focus:outline-none focus:bg-white rounded-none"
+                    className="flex-1 min-w-0 px-4 py-3 bg-paper border border-ink sm:border-r-0 text-ink text-sm placeholder:text-ink-3 focus:outline-none focus:border-accent rounded-none"
                   />
                   <button type="submit" className="btn-primary mt-2 sm:mt-0 px-5 py-3 text-sm font-medium whitespace-nowrap shrink-0">
                     <Send className="w-4 h-4" />
@@ -1466,7 +1522,7 @@ export default function App() {
 
       {/* 9. FOOTER */}
       <footer className="bg-paper">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-start text-sm">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-start text-sm">
           <div>
             <div className="font-display font-bold text-ink">Alcoholi<span className="text-accent">Car</span></div>
             <div className="mt-1 font-mono text-[11px] uppercase tracking-wider text-ink-3">{t.footer.tagline}</div>

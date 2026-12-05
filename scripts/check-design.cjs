@@ -27,8 +27,8 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); console.log(`${ok ? 'P
       }));
       const tag = `${name}/${lang}`;
       check(r.sw <= w, `${tag}: yatay taşma yok (scrollWidth ${r.sw} <= ${w})`);
-      check(r.bg === 'rgb(244, 243, 239)', `${tag}: zemin paper (${r.bg})`);
-      check(r.font.includes('IBM Plex Sans'), `${tag}: font IBM Plex Sans (${r.font.slice(0, 40)})`);
+      check(r.bg === 'rgb(10, 10, 11)', `${tag}: zemin paper (${r.bg})`);
+      check(r.font.includes('Inter Tight'), `${tag}: font Inter Tight (${r.font.slice(0, 40)})`);
       check(r.grad === 0, `${tag}: gradyan yok (${r.grad})`);
       check(errors.length === 0, `${tag}: sayfa hatası yok ${errors.join(' | ')}`);
       await page.screenshot({ path: `${OUT}/${name}-${lang}.png`, fullPage: true });
@@ -55,12 +55,13 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); console.log(`${ok ? 'P
   await page.waitForTimeout(4000);
   await page.locator('#simulator').screenshot({ path: `${OUT}/simulator-locked.png` });
   check(true, 'kilitli senaryo çalıştı (ekran görüntüsü: simulator-locked.png)');
+  const canvasBefore = await page.locator('canvas').count();
   await page.locator('button', { hasText: '3D Sürüş Simülatörü' }).first().click();
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/sim3d.png` });
   await page.locator('button[title]').filter({ has: page.locator('svg.lucide-x') }).first().click();
   await page.waitForTimeout(500);
-  check((await page.locator('canvas').count()) === 0, '3D simülatör kapanıyor');
+  check((await page.locator('canvas').count()) === canvasBefore, '3D simülatör kapanıyor');
   check(errors.length === 0, `etkileşimde sayfa hatası yok ${errors.join(' | ')}`);
 
   await browser.close();

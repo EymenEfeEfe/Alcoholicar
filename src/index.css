@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f4f3ef;
-  --color-paper-2: #ebe9e3;
-  --color-ink: #16181c;
-  --color-ink-2: #4a4d55;
-  --color-ink-3: #6b6e75;
-  --color-rule: #d9d6ce;
-  --color-accent: #c2410c;
-  --color-panel: #16181c;
-  --color-panel-2: #1f2228;
-  --color-panel-accent: #ea580c;
+  --color-paper: #0a0a0b;
+  --color-paper-2: #111113;
+  --color-ink: #f2f1ec;
+  --color-ink-2: #a8a7a2;
+  --color-ink-3: #74736f;
+  --color-rule: #26262a;
+  --color-accent: #f26b1d;
+  --color-panel: #141416;
+  --color-panel-2: #1d1d20;
+  --color-panel-accent: #f26b1d;
   --color-ok: #22c55e;
-  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
-  --font-display: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Tight Variable', system-ui, -apple-system, sans-serif;
+  --font-display: 'Inter Tight Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
 }
 
@@ -27,7 +27,7 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.035em;
   }
 
   code, pre, .font-mono {
@@ -46,7 +46,7 @@
   border: 1px solid var(--color-ink); border-radius: 2px;
   transition: background-color 0.15s ease;
 }
-.btn-primary:hover:not(:disabled) { background: #2a2d33; }
+.btn-primary:hover:not(:disabled) { background: #ffffff; }
 .btn-secondary {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   background: transparent; color: var(--color-ink);
@@ -172,4 +172,18 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-ink-3);
+}
+
+/* Hero triangle */
+.hero-triangle {
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+  background: linear-gradient(180deg, #b8410c 0%, #f26b1d 55%, #f7a046 100%);
+}
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.grain::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
