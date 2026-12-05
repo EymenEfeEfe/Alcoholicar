@@ -103,11 +103,6 @@ export default function HeroDeviceSketch({ className = '' }: { className?: strin
       <Line d="M506,302 C560,300 580,340 640,342" delay={1.2} width={4} color="#2a2a2e" />
       <Line d="M506,302 C560,300 580,340 640,342" delay={1.2} width={1} />
 
-      {/* Dimension line */}
-      <Line d="M170,400 H470 M170,392 V408 M470,392 V408" color={MUTED} width={1} delay={1.3} />
-      <motion.text x="320" y="420" textAnchor="middle" fill={MUTED} fontSize="11" fontFamily="IBM Plex Mono, monospace"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.7 }}>112 mm</motion.text>
-
       {/* Callouts */}
       <Callout x1={215} y1={235} x2={70} y2={262} label="Pt-CELL" sub="ETHANOL SENSOR" anchor="end" delay={1.8} />
       <Callout x1={225} y1={318} x2={70} y2={352} label="NTC + ΔP" sub="ANTI-CHEAT GATE" anchor="end" delay={1.95} />
