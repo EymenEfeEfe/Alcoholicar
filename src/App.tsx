@@ -27,6 +27,7 @@ import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
 import HeroDeviceSketch from './components/HeroDeviceSketch.tsx';
 import { motion, useInView, animate } from 'motion/react';
+import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
 import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
 
 // Web Audio API Synthesizer with mechanical relay snap, starter motor crank & failed solenoid sounds
@@ -837,7 +838,22 @@ export default function App() {
       {/* 3. THE PROBLEM SECTION */}
       <section id="problem" className="border-b border-rule">
         <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
-          <SectionIntro badge={t.problem.badge} title={t.problem.title} desc={t.problem.desc} />
+          <div className="lg:col-span-4">
+            <SectionIntro badge={t.problem.badge} title={t.problem.title} desc={t.problem.desc} />
+            <Reveal delay={0.15}>
+              <figure className="mt-10">
+                <img
+                  src={crashPhoto}
+                  alt="Wrecked red car after an alcohol-related crash"
+                  className="w-full aspect-[575/453] object-cover border border-rule"
+                  loading="lazy"
+                />
+                <figcaption className="mt-3 font-mono text-[10px] tracking-wider text-ink-3">
+                  CDC / PUBLIC HEALTH IMAGE LIBRARY #973
+                </figcaption>
+              </figure>
+            </Reveal>
+          </div>
           <NumberedRows
             rows={[
               { title: t.problem.card1Title, desc: t.problem.card1Desc, note: t.problem.card1Fact },
