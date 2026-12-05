@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+/** Drop a model at public/models/device.glb to replace the built-in stylized device. */
+const MODEL_URL = '/models/device.glb';
 
 /**
  * Stylized AlcoholiCar breath module for the hero.
@@ -122,6 +126,28 @@ export default function HeroDevice3D({ className = '' }: { className?: string })
 
     device.rotation.set(0.22, -0.55, 0);
 
+    // Swap in a real model if one is provided; keep the built-in device otherwise
+    let disposed = false;
+    new GLTFLoader().load(
+      MODEL_URL,
+      (gltf) => {
+        if (disposed) return;
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        model.position.sub(center);
+        const scale = 3.4 / Math.max(size.x, size.y, size.z);
+        const holder = new THREE.Group();
+        holder.add(model);
+        holder.scale.setScalar(scale);
+        while (device.children.length) device.remove(device.children[0]);
+        device.add(holder);
+      },
+      undefined,
+      () => { /* no model file: keep the built-in device */ }
+    );
+
     // Sizing
     const resize = () => {
       const w = mount.clientWidth, h = mount.clientHeight;
@@ -165,6 +191,7 @@ export default function HeroDevice3D({ className = '' }: { className?: string })
     tick();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
