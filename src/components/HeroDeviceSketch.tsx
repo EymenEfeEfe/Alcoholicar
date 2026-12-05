@@ -82,8 +82,8 @@ export default function HeroDeviceSketch({ className = '' }: { className?: strin
       <motion.circle
         cx="265" cy="270" r="86" fill="url(#glow)"
         initial={{ opacity: 0 }}
-        animate={{ opacity: [0.35, 0.9, 0.35] }}
-        transition={{ duration: 3.2, delay: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+        animate={{ opacity: 0.6 }}
+        transition={{ duration: 1, delay: 1.6 }}
       />
       <Line d="M265,212 a58,58 0 1,1 -0.1,0" color={ACCENT} width={7} delay={0.8} />
       <Line d="M265,223 a47,47 0 1,1 -0.1,0" width={1} delay={0.9} />
@@ -102,11 +102,6 @@ export default function HeroDeviceSketch({ className = '' }: { className?: strin
       <Line d="M494,300 l12,-8 v14 l-12,8 Z" delay={1.1} width={1.2} />
       <Line d="M506,302 C560,300 580,340 640,342" delay={1.2} width={4} color="#2a2a2e" />
       <Line d="M506,302 C560,300 580,340 640,342" delay={1.2} width={1} />
-
-      {/* Dimension line */}
-      <Line d="M170,400 H470 M170,392 V408 M470,392 V408" color={MUTED} width={1} delay={1.3} />
-      <motion.text x="320" y="420" textAnchor="middle" fill={MUTED} fontSize="11" fontFamily="IBM Plex Mono, monospace"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.7 }}>112 mm</motion.text>
 
       {/* Callouts */}
       <Callout x1={215} y1={235} x2={70} y2={262} label="Pt-CELL" sub="ETHANOL SENSOR" anchor="end" delay={1.8} />

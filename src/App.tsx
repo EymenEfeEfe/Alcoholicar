@@ -703,7 +703,7 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.4, delay: 0.2 }}
-              className="absolute inset-0 animate-[heroFloat_6s_ease-in-out_infinite]"
+              className="absolute inset-0"
             >
               <HeroDeviceSketch className="absolute left-1/2 bottom-[4%] -translate-x-1/2 w-[min(100vw,52rem)] h-auto" />
             </motion.div>
@@ -1075,7 +1075,7 @@ export default function App() {
                       onClick={startMicBlowTest}
                       className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 ${
                         isMicListening
-                          ? 'rounded-sm bg-[#ea580c] text-white animate-pulse border border-white/25'
+                          ? 'rounded-sm bg-[#ea580c] text-white border border-white/25'
                           : 'text-zinc-200 tactile-btn-metal'
                       }`}
                       title={lang === 'tr' ? 'Gerçek mikrofona üfleyerek test et' : 'Blow into microphone'}
@@ -1143,7 +1143,7 @@ export default function App() {
                         simStatus === 'passed'
                           ? 'bg-[#22c55e]'
                           : simStatus === 'locked' || simStatus === 'cheat_blocked'
-                          ? 'bg-[#ea580c] animate-pulse'
+                          ? 'bg-[#ea580c]'
                           : 'bg-zinc-600'
                       }`}></span>
                       <span className="text-zinc-200 font-semibold">{t.simulator.sampleIntake}</span>

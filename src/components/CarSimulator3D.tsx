@@ -1006,7 +1006,7 @@ export default function CarSimulator3D({
             />
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-sm bg-[#111215]/95 border border-[#ea580c] text-[#fb923c] text-xs font-medium flex items-center gap-3 max-w-xl w-[92%] sm:w-auto justify-between">
               <span className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-[#ea580c] shrink-0 animate-pulse" />
+                <Eye className="w-4 h-4 text-[#ea580c] shrink-0" />
                 <span>{localized3D.shaderBanner}</span>
               </span>
               <button

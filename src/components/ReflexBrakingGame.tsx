@@ -227,9 +227,9 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
           <div className="space-y-5">
             <div className="flex flex-col items-center gap-2 text-[#ea580c]">
               {hazardType === 'pedestrian' ? (
-                <Footprints className="w-10 h-10 animate-bounce" />
+                <Footprints className="w-10 h-10" />
               ) : (
-                <div className="w-9 h-9 rounded-full bg-[#ea580c] border-2 border-white animate-ping" />
+                <div className="w-9 h-9 rounded-full bg-[#ea580c] border-2 border-white" />
               )}
               <div className="text-lg sm:text-xl font-display font-bold text-white">
                 {hazardType === 'pedestrian' ? copy.pedestrianAlert : copy.redlightAlert}
