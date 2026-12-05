@@ -729,7 +729,7 @@ export default function App() {
             </div>
 
             {heroViewMode === 'photo' ? (
-              <div className="relative overflow-hidden rounded-xl border border-white/[0.08] aspect-[16/9] min-h-[260px] max-h-[460px] bg-[#111215]">
+              <div className="relative w-full overflow-hidden rounded-xl border border-white/[0.08] h-[320px] sm:h-[400px] lg:h-[480px] bg-[#111215]">
                 <img
                   src={cockpitRealPhoto}
                   onError={(e) => {
