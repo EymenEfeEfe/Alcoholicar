@@ -185,6 +185,35 @@ class AudioSynth {
 
 const synth = new AudioSynth();
 
+const stripIndex = (s: string) => s.replace(/^\s*\d+\.\s*/, '');
+
+function SectionIntro({ badge, title, desc }: { badge: string; title: string; desc?: string }) {
+  return (
+    <div className="lg:col-span-4">
+      <div className="font-mono text-[11px] tracking-wider uppercase text-accent mb-5">{badge}</div>
+      <h2 className="font-display font-semibold text-3xl sm:text-4xl text-ink tracking-tight leading-[1.1]">{title}</h2>
+      {desc && <p className="mt-5 text-ink-2 leading-relaxed">{desc}</p>}
+    </div>
+  );
+}
+
+function NumberedRows({ rows }: { rows: { title: string; desc: string; note: string }[] }) {
+  return (
+    <div className="lg:col-span-8 border-t border-ink">
+      {rows.map((row, i) => (
+        <div key={i} className="grid grid-cols-[2.5rem_1fr] md:grid-cols-[3rem_14rem_1fr] gap-x-4 md:gap-x-8 gap-y-2 py-7 border-b border-rule">
+          <div className="font-mono text-xs text-accent pt-1">{String(i + 1).padStart(2, '0')}</div>
+          <h3 className="font-display font-semibold text-lg text-ink leading-snug">{stripIndex(row.title)}</h3>
+          <div className="col-start-2 md:col-start-3 md:row-start-1">
+            <p className="text-ink-2 leading-relaxed">{row.desc}</p>
+            <div className="mt-3 font-mono text-[11px] uppercase tracking-wider text-ink-3">{row.note}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function App() {
   const [lang, setLang] = useState<Language>('tr');
   const t = translations[lang];
@@ -753,77 +782,30 @@ export default function App() {
       </section>
 
       {/* 3. THE PROBLEM SECTION */}
-      <section id="problem" className="py-16 lg:py-22 border-b border-white/[0.08] bg-[#16181d]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6">
-          
-          <div className="max-w-3xl mb-10 text-left">
-            <div className="text-xs font-semibold text-[#e8590c] mb-2">
-              {t.problem.badge}
-            </div>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
-              {t.problem.title}
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-zinc-400 leading-relaxed">
-              {t.problem.desc}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              { title: t.problem.card1Title, desc: t.problem.card1Desc, fact: t.problem.card1Fact, accent: 'text-[#ff922b]' },
-              { title: t.problem.card2Title, desc: t.problem.card2Desc, fact: t.problem.card2Fact, accent: 'text-[#ff922b]' },
-              { title: t.problem.card3Title, desc: t.problem.card3Desc, fact: t.problem.card3Fact, accent: 'text-[#40c057]' }
-            ].map((card, i) => (
-              <div key={i} className="p-6 rounded-2xl bg-[#1b1d23] border border-white/[0.08] flex flex-col justify-between">
-                <div>
-                  <h3 className="font-display font-bold text-lg text-white mb-2.5">{card.title}</h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed">{card.desc}</p>
-                </div>
-                <div className={`pt-4 mt-6 border-t border-white/[0.06] text-xs font-semibold ${card.accent}`}>
-                  {card.fact}
-                </div>
-              </div>
-            ))}
-          </div>
-
+      <section id="problem" className="border-b border-rule">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+          <SectionIntro badge={t.problem.badge} title={t.problem.title} desc={t.problem.desc} />
+          <NumberedRows
+            rows={[
+              { title: t.problem.card1Title, desc: t.problem.card1Desc, note: t.problem.card1Fact },
+              { title: t.problem.card2Title, desc: t.problem.card2Desc, note: t.problem.card2Fact },
+              { title: t.problem.card3Title, desc: t.problem.card3Desc, note: t.problem.card3Fact }
+            ]}
+          />
         </div>
       </section>
 
-      {/* 4. HOW IT WORKS: 3-Stage Process */}
-      <section id="how-it-works" className="py-16 lg:py-22 border-b border-white/[0.08] bg-[#111215]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6">
-          
-          <div className="max-w-3xl mb-10 text-left">
-            <div className="text-xs font-semibold text-[#e8590c] mb-2">
-              {t.howItWorks.badge}
-            </div>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
-              {t.howItWorks.title}
-            </h2>
-            <p className="mt-3 text-zinc-400 text-sm sm:text-base leading-relaxed">
-              {t.howItWorks.desc}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              { title: t.howItWorks.step1Title, desc: t.howItWorks.step1Desc, tag: t.howItWorks.step1Tag, dot: 'bg-[#e8590c]' },
-              { title: t.howItWorks.step2Title, desc: t.howItWorks.step2Desc, tag: t.howItWorks.step2Tag, dot: 'bg-[#e8590c]' },
-              { title: t.howItWorks.step3Title, desc: t.howItWorks.step3Desc, tag: t.howItWorks.step3Tag, dot: 'bg-[#37b24d]' }
-            ].map((step, i) => (
-              <div key={i} className="p-6 rounded-2xl bg-[#16181d] border border-white/[0.08] hover:border-white/20 transition-colors flex flex-col justify-between">
-                <div>
-                  <h3 className="font-display font-bold text-lg text-white mb-2.5">{step.title}</h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed">{step.desc}</p>
-                </div>
-                <div className="pt-4 mt-6 border-t border-white/[0.06] text-xs font-medium text-zinc-300 flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${step.dot}`}></span>
-                  <span>{step.tag}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
+      {/* 4. HOW IT WORKS */}
+      <section id="how-it-works" className="border-b border-rule bg-paper-2/60">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
+          <SectionIntro badge={t.howItWorks.badge} title={t.howItWorks.title} desc={t.howItWorks.desc} />
+          <NumberedRows
+            rows={[
+              { title: t.howItWorks.step1Title, desc: t.howItWorks.step1Desc, note: t.howItWorks.step1Tag },
+              { title: t.howItWorks.step2Title, desc: t.howItWorks.step2Desc, note: t.howItWorks.step2Tag },
+              { title: t.howItWorks.step3Title, desc: t.howItWorks.step3Desc, note: t.howItWorks.step3Tag }
+            ]}
+          />
         </div>
       </section>
 
@@ -1367,49 +1349,33 @@ export default function App() {
         </div>
       </section>
 
-      {/* 6. ARCHITECTURE BENTO GRID */}
-      <section id="features" className="py-16 lg:py-22 border-b border-white/[0.08] bg-[#111215]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6">
-          
-          <div className="max-w-3xl mb-10 text-left">
-            <div className="text-xs font-semibold text-[#e8590c] mb-2">
-              {t.features.badge}
-            </div>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-white tracking-tight">
-              {t.features.title}
-            </h2>
-            <p className="mt-3 text-zinc-400 text-sm sm:text-base leading-relaxed">
-              {t.features.desc}
-            </p>
+      {/* 6. ARCHITECTURE */}
+      <section id="features" className="border-b border-rule">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 mb-12">
+            <SectionIntro badge={t.features.badge} title={t.features.title} desc={t.features.desc} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-rule">
             {[
-              { span: 'md:col-span-7', icon: <Lock className="w-5 h-5" />, title: t.features.feat1Title, desc: t.features.feat1Desc, tag: t.features.feat1Tag, highlight: true },
-              { span: 'md:col-span-5', icon: <Bell className="w-5 h-5" />, title: t.features.feat2Title, desc: t.features.feat2Desc, tag: t.features.feat2Tag, highlight: false },
-              { span: 'md:col-span-5', icon: <ShieldCheck className="w-5 h-5" />, title: t.features.feat3Title, desc: t.features.feat3Desc, tag: t.features.feat3Tag, highlight: false },
-              { span: 'md:col-span-7', icon: <Zap className="w-5 h-5" />, title: t.features.feat4Title, desc: t.features.feat4Desc, tag: t.features.feat4Tag, highlight: true },
-              { span: 'md:col-span-6', icon: <Car className="w-5 h-5" />, title: t.features.feat5Title, desc: t.features.feat5Desc, tag: t.features.feat5Tag, highlight: false },
-              { span: 'md:col-span-6', icon: <Smartphone className="w-5 h-5" />, title: t.features.feat6Title, desc: t.features.feat6Desc, tag: t.features.feat6Tag, highlight: false }
+              { icon: <Lock className="w-4 h-4" />, title: t.features.feat1Title, desc: t.features.feat1Desc, tag: t.features.feat1Tag },
+              { icon: <Bell className="w-4 h-4" />, title: t.features.feat2Title, desc: t.features.feat2Desc, tag: t.features.feat2Tag },
+              { icon: <ShieldCheck className="w-4 h-4" />, title: t.features.feat3Title, desc: t.features.feat3Desc, tag: t.features.feat3Tag },
+              { icon: <Zap className="w-4 h-4" />, title: t.features.feat4Title, desc: t.features.feat4Desc, tag: t.features.feat4Tag },
+              { icon: <Car className="w-4 h-4" />, title: t.features.feat5Title, desc: t.features.feat5Desc, tag: t.features.feat5Tag },
+              { icon: <Smartphone className="w-4 h-4" />, title: t.features.feat6Title, desc: t.features.feat6Desc, tag: t.features.feat6Tag }
             ].map((feat, idx) => (
-              <div
-                key={idx}
-                className={`${feat.span} p-6 rounded-2xl border border-white/[0.08] hover:border-white/20 transition-colors flex flex-col justify-between ${
-                  feat.highlight ? 'bg-[#181a20]' : 'bg-[#15171c]'
-                }`}
-              >
-                <div>
-                  <div className="w-10 h-10 rounded-xl bg-[#111215] border border-white/10 flex items-center justify-center text-[#e8590c] mb-4">
-                    {feat.icon}
-                  </div>
-                  <h3 className="font-display font-bold text-lg text-white mb-2">{feat.title}</h3>
-                  <p className="text-sm text-zinc-400 leading-relaxed mb-5">{feat.desc}</p>
+              <div key={idx} className="p-6 sm:p-8 border-r border-b border-rule flex flex-col">
+                <div className="flex items-center justify-between text-ink">
+                  {feat.icon}
+                  <span className="font-mono text-[11px] text-ink-3">M-{String(idx + 1).padStart(2, '0')}</span>
                 </div>
-                <div className="text-xs font-medium text-[#40c057] pt-3.5 border-t border-white/[0.06]">{feat.tag}</div>
+                <h3 className="mt-6 font-display font-semibold text-lg text-ink">{feat.title}</h3>
+                <p className="mt-2 text-sm text-ink-2 leading-relaxed flex-1">{feat.desc}</p>
+                <div className="mt-6 font-mono text-[11px] uppercase tracking-wider text-ink-3">{feat.tag}</div>
               </div>
             ))}
           </div>
-
         </div>
       </section>
 
