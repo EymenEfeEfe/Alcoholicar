@@ -21,6 +21,12 @@ import {
   GitBranch
 } from 'lucide-react';
 import { translations, Language } from './locales.ts';
+
+const PAGE_TITLES: Record<Language, string> = {
+  en: 'AlcoholiCar — Smart Ignition Interlock & Safety System',
+  tr: 'AlcoholiCar — Akıllı Marş Kilidi & Güvenlik Sistemi',
+  de: 'AlcoholiCar — Intelligente Alkohol-Wegfahrsperre & Sicherheitssystem',
+};
 import CarSimulator3D from './components/CarSimulator3D.tsx';
 import CockpitBlueprint from './components/CockpitBlueprint.tsx';
 import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
@@ -252,7 +258,7 @@ function NumberedRows({ rows }: { rows: { title: string; desc: string; note: str
 }
 
 export default function App() {
-  const [lang, setLang] = useState<Language>('tr');
+  const [lang, setLang] = useState<Language>('en');
   const t = translations[lang];
 
   // Simulator State
@@ -292,6 +298,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.title = PAGE_TITLES[lang];
   }, [lang]);
 
   useEffect(() => {
@@ -589,7 +596,7 @@ export default function App() {
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div className="flex items-center border border-rule font-mono text-[11px]">
-              {(['tr', 'en', 'de'] as Language[]).map((l) => (
+              {(['en', 'tr', 'de'] as Language[]).map((l) => (
                 <button
                   key={l}
                   type="button"
