@@ -1038,7 +1038,7 @@ export default function CarSimulator3D({
           </div>
 
           <div className="flex items-center justify-between text-zinc-300 text-xs">
-            <span>Promil</span>
+            <span>BAC</span>
             <span className={`font-semibold tabular-nums ${currentBac >= 0.05 ? 'text-[#ea580c]' : 'text-[#22c55e]'}`}>
               {currentBac.toFixed(3)}%
             </span>
@@ -1167,7 +1167,7 @@ export default function CarSimulator3D({
         {/* Bottom Control Dock */}
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[96%] max-w-4xl px-4 py-2.5 rounded-sm bg-[#111215]/95 border border-white/10 text-xs flex flex-wrap items-center justify-between gap-2 z-20">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-zinc-400 text-xs mr-1 hidden sm:inline">Test Promili:</span>
+            <span className="text-zinc-400 text-xs mr-1 hidden sm:inline">Test BAC:</span>
             <button
               type="button"
               onClick={() => trigger3dTest(0.00)}
