@@ -1211,7 +1211,7 @@ export default function App() {
                           ? 'text-[#22c55e]'
                           : 'text-white'
                       }`}>
-                        {bacValue.toFixed(3)}%
+                        {simStatus === 'passed' || simStatus === 'locked' ? `${bacValue.toFixed(3)}%` : '— —'}
                       </div>
                       <div className="text-xs text-zinc-500 mt-1.5">{t.simulator.safeLimitText}</div>
                     </div>

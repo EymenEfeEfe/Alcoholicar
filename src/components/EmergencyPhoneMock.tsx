@@ -30,8 +30,8 @@ export default function EmergencyPhoneMock({
   const copy = {
     tr: {
       contactName: 'Acil Durum Kişisi',
-      smsTag: 'Quectel LTE Acil SMS',
-      smsBody: `AlcoholiCar Uyarısı: Araç ${bacValue.toFixed(3)}% promil nedeniyle kilitlendi. Terminal 50 marş hattı kesik.`,
+      smsTag: 'Demo · Gerçek SMS değil',
+      smsBody: `AlcoholiCar Uyarısı: Araç ${bacValue.toFixed(3)}% BAC nedeniyle kilitlendi. Terminal 50 marş hattı kesik.`,
       mapLocation: 'Barbaros Blv, Beşiktaş',
       callRideBtn: 'Araca BiTaksi / Uber Çağır',
       searchingBtn: 'Yakın sürücü aranıyor...',
@@ -42,7 +42,7 @@ export default function EmergencyPhoneMock({
     },
     en: {
       contactName: 'Emergency Contact',
-      smsTag: 'Quectel LTE Alert SMS',
+      smsTag: 'Demo · Not a real SMS',
       smsBody: `AlcoholiCar Alert: Ignition locked at ${bacValue.toFixed(3)}% BAC. Starter Terminal 50 isolated.`,
       mapLocation: 'Elm St, Downtown',
       callRideBtn: 'Dispatch Uber / Rideshare',
@@ -54,7 +54,7 @@ export default function EmergencyPhoneMock({
     },
     de: {
       contactName: 'Notfallkontakt',
-      smsTag: 'Quectel LTE Notfall-SMS',
+      smsTag: 'Demo · Keine echte SMS',
       smsBody: `AlcoholiCar Warnung: Zündung bei ${bacValue.toFixed(3)}% gesperrt. Klemme 50 isoliert.`,
       mapLocation: 'Kaiser-Wilhelm-Ring',
       callRideBtn: 'Taxi / Uber rufen',
@@ -151,7 +151,7 @@ export default function EmergencyPhoneMock({
           <div className="relative z-10 flex items-center justify-between text-[11px]">
             <span className="text-zinc-200 font-medium flex items-center gap-1.5">
               <Navigation className="w-3 h-3 text-[#ea580c]" />
-              <span>GNSS Konum</span>
+              <span>{lang === 'tr' ? 'GNSS Konum (demo)' : lang === 'de' ? 'GNSS-Standort (Demo)' : 'GNSS Location (demo)'}</span>
             </span>
             <span className="text-zinc-400 tabular-nums">{gpsText}</span>
           </div>

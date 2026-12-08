@@ -84,7 +84,7 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
       badge: '90 km/s Fren Mesafesi Simülasyonu',
       title: 'Refleks Gecikmesi ve Durma Mesafesi Testi',
       desc: 'Ekranda tehlike uyarısı göründüğü anda Boşluk (Space) tuşuna veya Fren butonuna bas. Alkol kaynaklı gecikmenin 90 km/s hızda kaç metre ekstra fren mesafesi eklediğini ölç.',
-      selectBac: 'Simüle Promil',
+      selectBac: 'Simüle BAC',
       startBtn: 'Testi Başlat',
       retryBtn: 'Tekrar Ölç',
       brakeBtn: 'Frene Bas (Space)',
@@ -99,8 +99,8 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
       totalDistLabel: 'Toplam Duruş',
       verdict:
         penaltyMs > 0
-          ? `${testBac.toFixed(2)} promilde +${penaltyMs}ms gecikme, 90 km/s hızda fazladan +${extraAlcoholMeters.toFixed(1)} metre fren mesafesi ekler.`
-          : '0.00 promilde alkol kaynaklı gecikme olmadan optimum duruş mesafesi.'
+          ? `${testBac.toFixed(2)} BAC değerinde +${penaltyMs}ms gecikme, 90 km/s hızda fazladan +${extraAlcoholMeters.toFixed(1)} metre fren mesafesi ekler.`
+          : '0.00 BAC değerinde alkol kaynaklı gecikme olmadan optimum duruş mesafesi.'
     },
     en: {
       badge: '90 km/h Braking Simulation',
@@ -128,7 +128,7 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
       badge: '90 km/h Bremsweg-Simulation',
       title: 'Reaktions- & Bremsweg-Test',
       desc: 'Drücke beim Gefahrensignal sofort die Leertaste oder Bremsen. Zeigt den zusätzlichen Anhalteweg bei 90 km/h.',
-      selectBac: 'Test-Promillewert',
+      selectBac: 'Test-BAC-Wert',
       startBtn: 'Test Starten',
       retryBtn: 'Wiederholen',
       brakeBtn: 'Bremse (Space)',
