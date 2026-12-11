@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Gauge, AlertTriangle, Play, RotateCcw, Footprints, OctagonAlert } from 'lucide-react';
+import { Footprints } from 'lucide-react';
 import { Language } from '../locales.ts';
 
 interface ReflexBrakingGameProps {
@@ -149,20 +149,17 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
   }[lang];
 
   return (
-    <div className="mt-8 rounded-sm border border-white/10 bg-[#181a1f] p-5 sm:p-6 font-sans">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-white/10">
+    <div className="mt-24 lg:mt-32 font-sans">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">
         <div>
-          <div className="text-xs text-[#ea580c] flex items-center gap-1.5 font-semibold">
-            <Gauge className="w-3.5 h-3.5" />
-            <span>{copy.badge}</span>
-          </div>
-          <h3 className="font-display font-bold text-lg sm:text-xl text-white mt-1">{copy.title}</h3>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">{copy.desc}</p>
+          <div className="text-[15px] text-[#a1a1a6]">{copy.badge}</div>
+          <h3 className="font-display font-semibold text-[28px] sm:text-[32px] leading-tight tracking-[-0.025em] text-[#f5f5f7] mt-2">{copy.title}</h3>
+          <p className="text-[15px] sm:text-[17px] text-[#a1a1a6] mt-4 max-w-2xl leading-relaxed">{copy.desc}</p>
         </div>
 
         <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
-          <span className="text-xs text-zinc-400">{copy.selectBac}</span>
-          <div className="flex items-center gap-1 bg-[#111215] p-1 rounded-sm border border-white/10">
+          <span className="text-[13px] text-[#6e6e73]">{copy.selectBac}</span>
+          <div className="flex items-center gap-1 bg-[#161617] p-1 rounded-full">
             {[0.00, 0.05, 0.08, 0.14].map((val) => (
               <button
                 key={val}
@@ -171,12 +168,12 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
                   setTestBac(val);
                   if (gameState === 'result') setGameState('idle');
                 }}
-                className={`px-2.5 py-1 rounded-sm text-xs font-semibold tabular-nums transition-colors ${
+                className={`px-3 py-1.5 rounded-full text-[13px] font-medium tabular-nums transition-colors duration-300 ${
                   Math.abs(testBac - val) < 0.005
                     ? val >= 0.05
-                      ? 'bg-[#ea580c] text-white'
-                      : 'bg-[#22c55e] text-zinc-950'
-                    : 'text-zinc-400 hover:text-white'
+                      ? 'bg-[#2c2c2e] text-[#f26b1d]'
+                      : 'bg-[#2c2c2e] text-[#f5f5f7]'
+                    : 'text-[#6e6e73] hover:text-[#a1a1a6]'
                 }`}
               >
                 {val.toFixed(2)}%
@@ -187,36 +184,28 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
       </div>
 
       {/* Interactive Hazard Arena */}
-      <div className={`rounded-sm border p-6 sm:p-8 text-center transition-colors ${
-        gameState === 'hazard'
-          ? 'bg-[#2a120d] border-[#ea580c]'
-          : gameState === 'waiting'
-          ? 'bg-[#181713] border-amber-500/40'
-          : 'bg-[#111215] border-white/10'
+      <div className={`rounded-[28px] border px-5 py-10 sm:p-12 text-center transition-colors duration-500 bg-[#161617] ${
+        gameState === 'hazard' ? 'border-[#f26b1d]' : 'border-transparent'
       }`}>
         {gameState === 'idle' && (
           <div className="space-y-4">
-            <div className="w-12 h-12 rounded-sm bg-[#181a1f] border border-white/10 flex items-center justify-center mx-auto text-[#ea580c]">
-              <OctagonAlert className="w-5 h-5" />
-            </div>
             <button
               type="button"
               onClick={startTest}
-              className="px-6 py-3 text-white font-semibold text-sm inline-flex items-center gap-2 tactile-btn-orange"
+              className="px-7 py-3 rounded-full bg-[#f5f5f7] text-black font-medium text-[15px] hover:bg-white transition-colors duration-300"
             >
-              <Play className="w-4 h-4 fill-current" />
-              <span>{copy.startBtn}</span>
+              {copy.startBtn}
             </button>
           </div>
         )}
 
         {gameState === 'waiting' && (
           <div className="space-y-5">
-            <div className="text-amber-400 text-sm font-medium">{copy.waitingText}</div>
+            <div className="text-[#f5f5f7] text-sm font-medium">{copy.waitingText}</div>
             <button
               type="button"
               onPointerDown={handleBrakePress}
-              className="w-full max-w-xs py-4 text-zinc-100 font-semibold text-sm touch-none select-none tactile-btn-metal"
+              className="w-full max-w-xs py-4 text-[#f5f5f7] font-semibold text-sm touch-none select-none tactile-btn-metal"
             >
               {copy.brakeBtn}
             </button>
@@ -225,20 +214,20 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
 
         {gameState === 'hazard' && (
           <div className="space-y-5">
-            <div className="flex flex-col items-center gap-2 text-[#ea580c]">
+            <div className="flex flex-col items-center gap-2 text-[#f26b1d]">
               {hazardType === 'pedestrian' ? (
                 <Footprints className="w-10 h-10" />
               ) : (
-                <div className="w-9 h-9 rounded-full bg-[#ea580c] border-2 border-white" />
+                <div className="w-9 h-9 rounded-full bg-[#f26b1d] border-2 border-white" />
               )}
-              <div className="text-lg sm:text-xl font-display font-bold text-white">
+              <div className="text-lg sm:text-[28px] font-display font-semibold tracking-[-0.02em] text-[#f5f5f7]">
                 {hazardType === 'pedestrian' ? copy.pedestrianAlert : copy.redlightAlert}
               </div>
             </div>
             <button
               type="button"
               onPointerDown={handleBrakePress}
-              className="w-full max-w-sm py-5 text-white font-bold text-base touch-none select-none tactile-btn-orange"
+              className="w-full max-w-sm py-5 text-black font-semibold text-base touch-none select-none tactile-btn-orange"
             >
               {copy.brakeBtn}
             </button>
@@ -247,78 +236,75 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
 
         {gameState === 'early' && (
           <div className="space-y-4">
-            <div className="text-[#ea580c] font-semibold text-sm flex items-center justify-center gap-2">
-              <AlertTriangle className="w-4 h-4" />
+            <div className="text-[#f26b1d] font-semibold text-sm flex items-center justify-center gap-2">
               <span>{copy.earlyTitle}</span>
             </div>
-            <p className="text-xs sm:text-sm text-zinc-400">{copy.earlyDesc}</p>
+            <p className="text-xs sm:text-sm text-[#a1a1a6]">{copy.earlyDesc}</p>
             <button
               type="button"
               onClick={startTest}
-              className="px-5 py-2.5 text-white font-semibold text-xs inline-flex items-center gap-2 tactile-btn-orange"
+              className="px-6 py-2.5 rounded-full bg-[#f5f5f7] text-black font-medium text-[13px] hover:bg-white transition-colors duration-300"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{copy.retryBtn}</span>
+              {copy.retryBtn}
             </button>
           </div>
         )}
 
         {gameState === 'result' && (
           <div className="space-y-5 text-left">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-sm bg-[#181a1f] border border-white/10">
-                <div className="text-xs text-zinc-400">{copy.rawLabel}</div>
-                <div className="text-xl font-display font-bold text-white mt-0.5 tabular-nums">{rawReactionMs} ms</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-8">
+              <div>
+                <div className="text-[13px] text-[#6e6e73]">{copy.rawLabel}</div>
+                <div className="text-[28px] font-display font-semibold tracking-[-0.02em] text-[#f5f5f7] mt-0.5 tabular-nums">{rawReactionMs} ms</div>
               </div>
-              <div className="p-3.5 rounded-sm bg-[#181a1f] border border-white/10">
-                <div className="text-xs text-zinc-400">{copy.penaltyLabel}</div>
-                <div className={`text-xl font-display font-bold mt-0.5 tabular-nums ${penaltyMs > 0 ? 'text-[#ea580c]' : 'text-[#22c55e]'}`}>
+              <div>
+                <div className="text-[13px] text-[#6e6e73]">{copy.penaltyLabel}</div>
+                <div className={`text-[28px] font-display font-semibold tracking-[-0.02em] mt-0.5 tabular-nums ${penaltyMs > 0 ? 'text-[#f26b1d]' : 'text-[#f5f5f7]'}`}>
                   +{penaltyMs} ms
                 </div>
               </div>
-              <div className="p-3.5 rounded-sm bg-[#181a1f] border border-white/10">
-                <div className="text-xs text-zinc-400">{copy.extraDistLabel}</div>
-                <div className={`text-xl font-display font-bold mt-0.5 tabular-nums ${extraAlcoholMeters > 0 ? 'text-[#ea580c]' : 'text-[#22c55e]'}`}>
+              <div>
+                <div className="text-[13px] text-[#6e6e73]">{copy.extraDistLabel}</div>
+                <div className={`text-[28px] font-display font-semibold tracking-[-0.02em] mt-0.5 tabular-nums ${extraAlcoholMeters > 0 ? 'text-[#f26b1d]' : 'text-[#f5f5f7]'}`}>
                   +{extraAlcoholMeters.toFixed(1)} m
                 </div>
               </div>
-              <div className="p-3.5 rounded-sm bg-[#181a1f] border border-white/10">
-                <div className="text-xs text-zinc-400">{copy.totalDistLabel}</div>
-                <div className="text-xl font-display font-bold text-white mt-0.5 tabular-nums">
+              <div>
+                <div className="text-[13px] text-[#6e6e73]">{copy.totalDistLabel}</div>
+                <div className="text-[28px] font-display font-semibold tracking-[-0.02em] text-[#f5f5f7] mt-0.5 tabular-nums">
                   {impairedTotalMeters.toFixed(1)} m
                 </div>
               </div>
             </div>
 
-            <div className="p-4 rounded-sm bg-[#181a1f] border border-white/10 space-y-2.5">
-              <div className="flex justify-between text-xs text-zinc-400 tabular-nums">
+            <div className="pt-6 border-t border-white/[0.07] space-y-3">
+              <div className="flex justify-between text-xs text-[#a1a1a6] tabular-nums">
                 <span>0.0 m</span>
                 <span>0.00% ({soberTotalMeters.toFixed(1)} m)</span>
-                {penaltyMs > 0 && <span className="text-[#ea580c] font-semibold">{testBac.toFixed(2)}% ({impairedTotalMeters.toFixed(1)} m)</span>}
+                {penaltyMs > 0 && <span className="text-[#f26b1d] font-semibold">{testBac.toFixed(2)}% ({impairedTotalMeters.toFixed(1)} m)</span>}
               </div>
-              <div className="h-2.5 w-full rounded-full bg-[#111215] border border-white/10 overflow-hidden flex">
+              <div className="h-1.5 w-full rounded-full bg-[#2c2c2e] overflow-hidden flex">
                 <div
-                  className="bg-[#22c55e] h-full transition-all"
+                  className="bg-[#f5f5f7] h-full transition-all"
                   style={{ width: `${Math.min(100, (soberTotalMeters / 80) * 100)}%` }}
                 />
                 {extraAlcoholMeters > 0 && (
                   <div
-                    className="bg-[#ea580c] h-full"
+                    className="bg-[#f26b1d] h-full"
                     style={{ width: `${Math.min(100, (extraAlcoholMeters / 80) * 100)}%` }}
                   />
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-zinc-200 pt-1">{copy.verdict}</p>
+              <p className="text-xs sm:text-sm text-[#f5f5f7] pt-1">{copy.verdict}</p>
             </div>
 
             <div className="flex justify-start">
               <button
                 type="button"
                 onClick={startTest}
-                className="px-5 py-2.5 text-white font-semibold text-xs inline-flex items-center gap-2 tactile-btn-metal"
+                className="px-6 py-2.5 text-[#f5f5f7] font-medium text-[13px] tactile-btn-metal"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{copy.retryBtn}</span>
+                {copy.retryBtn}
               </button>
             </div>
           </div>

@@ -1,25 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  ShieldCheck,
-  Car,
-  Lock,
-  Bell,
-  Wind,
-  Smartphone,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-  Zap,
-  Send,
-  CheckCircle2,
-  ArrowRight,
-  Menu,
-  X as CloseIcon,
-  Mic,
-  Bluetooth,
-  Camera,
-  GitBranch
-} from 'lucide-react';
+import { Menu, X as CloseIcon } from 'lucide-react';
 import { translations, Language } from './locales.ts';
 
 const PAGE_TITLES: Record<Language, string> = {
@@ -31,8 +11,8 @@ import CarSimulator3D from './components/CarSimulator3D.tsx';
 import CockpitBlueprint from './components/CockpitBlueprint.tsx';
 import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
-import HeroDeviceSketch from './components/HeroDeviceSketch.tsx';
-import { motion, useInView, animate } from 'motion/react';
+import HeroDeviceSketch, { CALLOUTS } from './components/HeroDeviceSketch.tsx';
+import { motion, useInView, useReducedMotion, animate } from 'motion/react';
 import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
 import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
 
@@ -192,13 +172,19 @@ class AudioSynth {
 
 const synth = new AudioSynth();
 
+const EASE = [0.25, 0.1, 0.25, 1] as const;
+const WRAP = 'max-w-[80rem] mx-auto px-6 sm:px-10 lg:px-16';
+
+/** Text and blocks rise a few pixels into place once, when they scroll into view. */
 function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
+  const reduce = useReducedMotion();
+  if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div
-      initial={{ opacity: 0, y: 28 }}
+      initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -10% 0px' }}
-      transition={{ duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] }}
+      viewport={{ once: true, margin: '0px 0px -12% 0px' }}
+      transition={{ duration: 0.7, delay, ease: EASE }}
       className={className}
     >
       {children}
@@ -206,21 +192,22 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
   );
 }
 
-/** Animates the first number inside a label like "< 2.8 sn" or "0,050%" when it scrolls into view. */
+/** Counts the first number inside a label like "< 2.8 sn" or "0,050%" when it scrolls into view. */
 function CountUp({ value }: { value: string }) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
+  const reduce = useReducedMotion();
   const match = value.match(/\d+(?:[.,]\d+)?/);
   const [shown, setShown] = useState(value);
   useEffect(() => {
-    if (!inView || !match) return;
+    if (!inView || !match || reduce) return;
     const raw = match[0];
     const sep = raw.includes(',') ? ',' : '.';
     const decimals = raw.split(/[.,]/)[1]?.length ?? 0;
     const target = parseFloat(raw.replace(',', '.'));
     const controls = animate(0, target, {
-      duration: 1.4,
-      ease: [0.16, 1, 0.3, 1],
+      duration: 0.8,
+      ease: EASE,
       onUpdate: (v) => setShown(value.replace(raw, v.toFixed(decimals).replace('.', sep))),
     });
     return () => controls.stop();
@@ -230,30 +217,12 @@ function CountUp({ value }: { value: string }) {
 
 const stripIndex = (s: string) => s.replace(/^\s*\d+\.\s*/, '');
 
-function SectionIntro({ badge, title, desc }: { badge: string; title: string; desc?: string }) {
-  return (
-    <Reveal className="lg:col-span-4">
-      <div className="text-sm text-accent mb-5">{badge}</div>
-      <h2 className="font-display font-medium text-4xl sm:text-5xl text-ink tracking-[-0.04em] leading-[1]">{title}</h2>
-      {desc && <p className="mt-5 text-ink-2 leading-relaxed">{desc}</p>}
-    </Reveal>
-  );
-}
 
-function NumberedRows({ rows }: { rows: { title: string; desc: string; note: string }[] }) {
+function SectionTitle({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="lg:col-span-8 border-t border-ink">
-      {rows.map((row, i) => (
-        <Reveal key={i} delay={i * 0.08} className="grid grid-cols-[2.5rem_1fr] md:grid-cols-[3rem_14rem_1fr] gap-x-4 md:gap-x-8 gap-y-2 py-7 border-b border-rule">
-          <div className="font-mono text-xs text-accent pt-1">{String(i + 1).padStart(2, '0')}</div>
-          <h3 className="font-display font-semibold text-lg text-ink leading-snug">{stripIndex(row.title)}</h3>
-          <div className="col-start-2 md:col-start-3 md:row-start-1">
-            <p className="text-ink-2 leading-relaxed">{row.desc}</p>
-            <div className="mt-3 text-xs text-ink-3">{row.note}</div>
-          </div>
-        </Reveal>
-      ))}
-    </div>
+    <h2 className={`font-display font-semibold text-[clamp(2.1rem,4.6vw,4rem)] leading-[1.06] tracking-[-0.03em] text-ink ${className}`}>
+      {children}
+    </h2>
   );
 }
 
@@ -575,339 +544,355 @@ export default function App() {
     }
   };
 
+  const stateText = (on: boolean) => (on ? 'text-accent' : 'text-ink');
+  const isAlarm = simStatus === 'locked' || simStatus === 'cheat_blocked';
+
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col font-sans">
-      
+
       {/* 1. TOP BAR */}
-      <header className="sticky top-0 z-50 bg-paper/95 backdrop-blur-sm border-b border-rule">
-        <div className="max-w-[96rem] mx-auto flex items-center justify-between gap-4 px-5 sm:px-8 lg:px-12 py-4">
-          
-          <a href="#" className="flex items-center whitespace-nowrap shrink-0">
-            <span className="font-display font-bold text-lg text-ink tracking-tight">Alcoholi<span className="text-accent">Car</span></span>
+      <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-md border-b border-white/[0.08]">
+        <div className={`${WRAP} flex items-center justify-between gap-4 h-14`}>
+          <a href="#" className="whitespace-nowrap shrink-0 font-display font-semibold text-[17px] tracking-[-0.01em] text-ink">
+            Alcoholi<span className="text-accent">Car</span>
           </a>
 
-          <nav className="hidden lg:flex items-center gap-8 text-sm text-ink-2">
-            <a href="#problem" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.problem}</a>
-            <a href="#how-it-works" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.howItWorks}</a>
-            <a href="#simulator" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.simulator}</a>
-            <a href="#features" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.features}</a>
-            <a href="#team" className="hover:text-ink transition-colors whitespace-nowrap shrink-0">{t.nav.team}</a>
+          <nav className="hidden lg:flex items-center gap-8 text-[13px] text-ink-2">
+            <a href="#problem" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.problem}</a>
+            <a href="#how-it-works" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.howItWorks}</a>
+            <a href="#simulator" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.simulator}</a>
+            <a href="#features" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.features}</a>
+            <a href="#team" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.team}</a>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="flex items-center border border-rule font-mono text-[11px]">
+          <div className="flex items-center gap-4 sm:gap-6 shrink-0">
+            <div className="flex items-center gap-3 text-[12px] font-medium">
               {(['en', 'tr', 'de'] as Language[]).map((l) => (
                 <button
                   key={l}
                   type="button"
                   onClick={() => setLang(l)}
-                  className={`px-2.5 py-1.5 transition-colors uppercase ${
-                    lang === l ? 'bg-ink text-paper' : 'text-ink-3 hover:text-ink'
-                  }`}
+                  aria-pressed={lang === l}
+                  className={`uppercase transition-colors duration-300 ${lang === l ? 'text-ink' : 'text-ink-3 hover:text-ink-2'}`}
                 >
                   {l}
                 </button>
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                const el = document.getElementById('simulator');
-                el?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="btn-secondary px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 hidden sm:inline-flex"
-            >
-              <span>{t.nav.trySimulator}</span>
-            </button>
+            <a href="#simulator" className="hidden sm:inline text-[13px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap">
+              {t.nav.trySimulator}
+            </a>
 
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 border border-rule text-ink hover:bg-paper-2"
+              className="lg:hidden p-1.5 -mr-1.5 text-ink"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <CloseIcon className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
-
         </div>
 
-        {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-paper border-t border-rule px-5 sm:px-8 py-4 space-y-4 text-sm">
-            <nav className="flex flex-col">
-              {[
-                { href: '#problem', label: t.nav.problem },
-                { href: '#how-it-works', label: t.nav.howItWorks },
-                { href: '#simulator', label: t.nav.simulator },
-                { href: '#features', label: t.nav.features },
-                { href: '#team', label: t.nav.team }
-              ].map((item, i) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-3 text-ink border-b border-rule flex items-center gap-4"
-                >
-                  <span className="font-mono text-[11px] text-accent">0{i + 1}</span>
-                  <span>{item.label}</span>
-                </a>
-              ))}
-            </nav>
-
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setShow3dSim(true);
-              }}
-              className="btn-primary w-full py-3 font-medium"
-            >
-              <Car className="w-4 h-4" />
-              <span>{t.simulator.experience3dBtn}</span>
-            </button>
+          <div className="lg:hidden border-t border-white/[0.08] bg-black">
+            <div className={`${WRAP} py-6`}>
+              <nav className="flex flex-col">
+                {[
+                  { href: '#problem', label: t.nav.problem },
+                  { href: '#how-it-works', label: t.nav.howItWorks },
+                  { href: '#simulator', label: t.nav.simulator },
+                  { href: '#features', label: t.nav.features },
+                  { href: '#team', label: t.nav.team }
+                ].map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="py-3 text-[21px] font-display font-semibold tracking-[-0.02em] text-ink"
+                  >
+                    {item.label}
+                  </a>
+                ))}
+              </nav>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShow3dSim(true);
+                }}
+                className="btn-primary mt-6 px-5 py-2.5 text-[15px] font-medium"
+              >
+                {t.simulator.experience3dBtn}
+              </button>
+            </div>
           </div>
         )}
       </header>
 
-      {/* 2. HERO */}
-      <section className="relative overflow-hidden border-b border-rule">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-14 lg:py-24 grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-12 items-center">
-          <div>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5 }}
-              className="text-sm text-ink-3"
-            >
-              {t.hero.badgeStatus} · {t.hero.badgePhase}
-            </motion.div>
-            <motion.h1
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-5 font-display font-medium text-[clamp(2.25rem,4.4vw,4rem)] leading-[1.05] tracking-[-0.03em] text-ink max-w-[18ch]"
-            >
-              {t.hero.titleLine1} {t.hero.titleLine2}
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="mt-6 max-w-xl text-base text-ink-2 leading-relaxed"
-            >
-              {t.hero.subtitle}
-            </motion.p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setShow3dSim(true)}
-                className="btn-primary px-5 py-2.5 text-sm font-medium whitespace-nowrap"
-              >
-                <Car className="w-4 h-4" />
-                <span>{t.simulator.experience3dBtn}</span>
-              </button>
-              <a href="#simulator" className="btn-secondary px-5 py-2.5 text-sm font-medium whitespace-nowrap">
-                <span>{t.hero.trySimBtn}</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => setSoundEnabled(!soundEnabled)}
-                className="text-ink-3 hover:text-ink inline-flex items-center gap-1.5 text-xs px-1"
-                title={soundEnabled ? t.hero.soundOn : t.hero.soundOff}
-              >
-                {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-                <span>{soundEnabled ? t.hero.soundOn : t.hero.soundOff}</span>
-              </button>
-            </div>
-            <div className="mt-10 pt-5 border-t border-rule max-w-xl text-sm leading-relaxed">
-              <div className="text-ink">{t.hero.stageBoxHeader}: {t.hero.stageValue}</div>
-              <p className="mt-1.5 text-ink-3">{t.hero.stageNote}</p>
-            </div>
+      {/* 2. HERO: one statement, then the device */}
+      <section className="relative">
+        <div className={`${WRAP} pt-16 sm:pt-20 lg:pt-24`}>
+          <div className="grid lg:grid-cols-12 gap-x-8 gap-y-10 items-end">
+            <Reveal className="lg:col-span-7">
+              <div className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.015em] text-ink-2">{t.hero.badgeStatus}</div>
+              <h1 className="mt-4 font-display font-semibold text-[clamp(2.6rem,5.6vw,5.25rem)] leading-[1.02] tracking-[-0.035em] text-ink max-w-[14ch]">
+                {t.hero.titleLine1} {t.hero.titleLine2}
+              </h1>
+            </Reveal>
+            <Reveal delay={0.1} className="lg:col-start-9 lg:col-span-4 lg:pb-2">
+              <p className="text-[17px] leading-[1.55] text-ink-2">{t.hero.subtitle}</p>
+              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <button
+                  type="button"
+                  onClick={() => setShow3dSim(true)}
+                  className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
+                >
+                  {t.simulator.experience3dBtn}
+                </button>
+                <a href="#simulator" className="text-[15px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap">
+                  {t.hero.trySimBtn}
+                </a>
+              </div>
+            </Reveal>
           </div>
+        </div>
 
-          <div className="relative">
-            <HeroDeviceSketch className="w-full h-auto" />
+        <div className="mt-14 lg:mt-6 px-4 sm:px-8">
+          <HeroDeviceSketch lang={lang} variant="full" className="hidden lg:block w-full max-w-[1120px] mx-auto h-auto" />
+          <div className="lg:hidden max-w-xl mx-auto">
+            <HeroDeviceSketch lang={lang} variant="compact" className="w-full h-auto" />
+            <ol className="mt-8 px-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
+              {CALLOUTS.map((c, i) => (
+                <li key={c.id} className="grid grid-cols-[1.5rem_1fr] items-baseline">
+                  <span className="font-display text-[15px] font-medium text-ink-3 tabular-nums">{i + 1}</span>
+                  <span>
+                    <span className="font-display text-[17px] font-medium text-ink">{c.label}</span>
+                    <span className="block text-[14px] text-ink-3">{c.sub[lang]}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
+        </div>
+
+        <div className={`${WRAP} pt-16 lg:pt-20 pb-28 lg:pb-36`}>
+          <Reveal className="max-w-md lg:ml-[8.333%]">
+            <div className="text-[15px] font-medium text-ink">{t.hero.badgePhase}</div>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-3">{t.hero.stageNote}</p>
+          </Reveal>
         </div>
       </section>
 
-      {/* 2b. COCKPIT & SCHEMATIC + KEY FIGURES */}
-      <section className="border-b border-rule">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24">
-          <Reveal><div id="cockpit-plate" className="flex flex-col border border-rule bg-paper-2">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-3 border-b border-rule">
-              <span className="text-xs text-ink-3">
-                {heroViewMode === 'photo'
-                  ? lang === 'tr' ? 'Araç Kokpit Entegrasyonu' : lang === 'de' ? 'Cockpit-Integration' : 'Vehicle Cockpit Integration'
-                  : lang === 'tr' ? 'Sistem Bağlantı ve Akış Şeması' : lang === 'de' ? 'System-Schaltplan' : 'System Wiring Schematic'}
-              </span>
-
-              <div className="flex items-center border border-rule text-xs">
-                <button
-                  type="button"
-                  onClick={() => setHeroViewMode('photo')}
-                  className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 ${
-                    heroViewMode === 'photo' ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink'
-                  }`}
-                >
-                  <Camera className="w-3.5 h-3.5" />
-                  <span>{lang === 'tr' ? 'Kokpit Görünümü' : lang === 'de' ? 'Cockpit-Foto' : 'Cockpit View'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHeroViewMode('blueprint')}
-                  className={`px-3 py-1.5 transition-colors flex items-center gap-1.5 border-l border-rule ${
-                    heroViewMode === 'blueprint' ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink'
-                  }`}
-                >
-                  <GitBranch className="w-3.5 h-3.5" />
-                  <span>{lang === 'tr' ? 'Devre Şeması' : lang === 'de' ? 'Schaltplan' : 'Wiring Schematic'}</span>
-                </button>
-              </div>
-            </div>
-
-            {heroViewMode === 'photo' ? (
-              <div className="relative w-full flex-1 min-h-[360px] sm:min-h-[520px] overflow-hidden bg-panel">
-                <img
-                  src={cockpitRealPhoto}
-                  onError={(e) => {
-                    e.currentTarget.src = '/cockpit_real.jpg';
-                  }}
-                  alt="Real debadged car cockpit interior with unbranded steering wheel"
-                  className="absolute inset-0 w-full h-full object-cover"
-                  loading="eager"
-                />
-
-                <div className="absolute left-4 right-4 bottom-4 sm:right-auto sm:left-6 sm:bottom-6 sm:max-w-md bg-paper border-l-[3px] border-accent px-4 py-3.5">
-                  <div className="text-xs text-ink-3">{t.hero.telemetryChip} · {t.hero.telemetrySolenoid}</div>
-                  <div className="mt-1 font-medium text-ink flex items-center gap-2">
-                    <span>{t.hero.telemetryRelayTitle}</span>
-                    <span className="text-xs text-[#22c55e] border border-[#22c55e]/40 px-1.5 py-0.5">{t.hero.telemetryReady}</span>
-                  </div>
-                  <div className="mt-1 text-xs text-ink-2 leading-relaxed">{t.hero.telemetryRelayDesc}</div>
-                </div>
-              </div>
-            ) : (
-              <div className="flex-1 p-3 sm:p-4 bg-panel">
-                <CockpitBlueprint
-                  isRelayArmed={bacValue < 0.05}
-                  bacLevel={bacValue}
-                  lang={lang}
-                  intakeMode={intakeMode}
-                />
-              </div>
-            )}
-          </div></Reveal>
-
-          <dl className="mt-0 grid grid-cols-1 sm:grid-cols-3 border-x border-b border-rule">
+      {/* 2b. KEY FIGURES: three numbers, deliberately staggered */}
+      <section>
+        <div className={`${WRAP} py-28 lg:py-40`}>
+          <dl className="grid grid-cols-1 md:grid-cols-12 gap-y-16 md:gap-x-8">
             {[
-              { k: t.hero.metricResponseLabel, v: t.hero.metricResponse },
-              { k: t.hero.metricRelayLabel, v: t.hero.metricRelay },
-              { k: t.hero.metricLimitLabel, v: t.hero.metricLimit }
+              { k: t.hero.metricResponseLabel, v: t.hero.metricResponse, pos: 'md:col-span-5' },
+              { k: t.hero.metricRelayLabel, v: t.hero.metricRelay, pos: 'md:col-span-5 md:col-start-7 md:mt-24' },
+              { k: t.hero.metricLimitLabel, v: t.hero.metricLimit, pos: 'md:col-span-5 md:col-start-3 md:mt-4' }
             ].map((m, i) => (
-              <Reveal key={m.k} delay={i * 0.1} className={`px-6 sm:px-8 py-8 sm:py-10 border-rule ${i > 0 ? 'border-t sm:border-t-0 sm:border-l' : ''}`}>
-                <dt className="text-xs text-ink-3">{m.k}</dt>
-                <dd className="mt-3 font-display text-5xl sm:text-6xl font-medium tracking-[-0.04em] text-ink tabular-nums"><CountUp value={m.v} /></dd>
+              <Reveal key={m.k} delay={i * 0.12} className={`flex flex-col-reverse ${m.pos}`}>
+                <dt className="mt-4 text-[17px] text-ink-2">{m.k}</dt>
+                <dd className="font-display font-semibold text-[clamp(3.25rem,7.5vw,7rem)] leading-none tracking-[-0.045em] text-ink tabular-nums whitespace-nowrap">
+                  <CountUp value={m.v} />
+                </dd>
               </Reveal>
             ))}
           </dl>
         </div>
       </section>
 
-      {/* 3. THE PROBLEM SECTION */}
-      <section id="problem" className="border-b border-rule">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
-          <div className="lg:col-span-4">
-            <SectionIntro badge={t.problem.badge} title={t.problem.title} desc={t.problem.desc} />
-            <Reveal delay={0.15}>
-              <figure className="mt-10">
+      {/* 2c. COCKPIT PHOTO / WIRING SCHEMATIC */}
+      <section>
+        <div className={`${WRAP} py-28 lg:py-40`}>
+          <div id="cockpit-plate">
+            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+              <Reveal>
+                <SectionTitle className="max-w-[16ch]">
+                  {heroViewMode === 'photo'
+                    ? lang === 'tr' ? 'Araç Kokpit Entegrasyonu' : lang === 'de' ? 'Cockpit-Integration' : 'Vehicle Cockpit Integration'
+                    : lang === 'tr' ? 'Sistem Bağlantı ve Akış Şeması' : lang === 'de' ? 'System-Schaltplan' : 'System Wiring Schematic'}
+                </SectionTitle>
+              </Reveal>
+              <div className="flex items-center gap-6 text-[15px]" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={heroViewMode === 'photo'}
+                  onClick={() => setHeroViewMode('photo')}
+                  className={`pb-1 border-b transition-colors duration-300 ${heroViewMode === 'photo' ? 'text-ink border-ink' : 'text-ink-3 border-transparent hover:text-ink-2'}`}
+                >
+                  {lang === 'tr' ? 'Kokpit Görünümü' : lang === 'de' ? 'Cockpit-Foto' : 'Cockpit View'}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={heroViewMode === 'blueprint'}
+                  onClick={() => setHeroViewMode('blueprint')}
+                  className={`pb-1 border-b transition-colors duration-300 ${heroViewMode === 'blueprint' ? 'text-ink border-ink' : 'text-ink-3 border-transparent hover:text-ink-2'}`}
+                >
+                  {lang === 'tr' ? 'Devre Şeması' : lang === 'de' ? 'Schaltplan' : 'Wiring Schematic'}
+                </button>
+              </div>
+            </div>
+
+            <Reveal delay={0.1} className="mt-12 lg:mt-16">
+              {heroViewMode === 'photo' ? (
+                <figure>
+                  <div className="relative overflow-hidden rounded-[24px] bg-panel aspect-[4/3] sm:aspect-[16/9]">
+                    <img
+                      src={cockpitRealPhoto}
+                      alt="Car cockpit interior with unbranded steering wheel"
+                      className="absolute inset-0 w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                  <figcaption className="mt-6 grid lg:grid-cols-12 gap-4">
+                    <div className="lg:col-span-5 text-[17px] text-ink font-medium">{t.hero.telemetryRelayTitle}</div>
+                    <div className="lg:col-start-7 lg:col-span-6 text-[15px] leading-relaxed text-ink-2">
+                      {t.hero.telemetryRelayDesc}
+                      <span className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-ink-3">
+                        <span>{t.hero.telemetryChip}</span>
+                        <span>{t.hero.telemetrySolenoid}</span>
+                        <span>{t.hero.telemetryReady}</span>
+                      </span>
+                    </div>
+                  </figcaption>
+                </figure>
+              ) : (
+                <div className="rounded-[24px] bg-panel p-3 sm:p-5">
+                  <CockpitBlueprint
+                    isRelayArmed={bacValue < 0.05}
+                    bacLevel={bacValue}
+                    lang={lang}
+                    intakeMode={intakeMode}
+                  />
+                </div>
+              )}
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. WHY IT MATTERS */}
+      <section id="problem" className="scroll-mt-14">
+        <div className={`${WRAP} py-28 lg:py-40`}>
+          <Reveal>
+                        <SectionTitle className="max-w-[18ch]">{t.problem.title}</SectionTitle>
+          </Reveal>
+
+          <div className="mt-14 lg:mt-20 grid lg:grid-cols-12 gap-12 lg:gap-8 items-start">
+            <Reveal className="lg:col-span-5">
+              <p className="text-[17px] sm:text-[19px] leading-[1.55] text-ink-2">{t.problem.desc}</p>
+            </Reveal>
+            <Reveal delay={0.1} className="lg:col-start-7 lg:col-span-6 lg:mt-24">
+              <figure>
                 <img
                   src={crashPhoto}
                   alt="Wrecked red car after an alcohol-related crash"
-                  className="w-full aspect-[575/453] object-cover border border-rule"
+                  className="w-full aspect-[575/453] object-cover rounded-[20px]"
                   loading="lazy"
                 />
-                <figcaption className="mt-3 font-mono text-[10px] tracking-wider text-ink-3">
-                  CDC / PUBLIC HEALTH IMAGE LIBRARY #973
+                <figcaption className="mt-3 text-[12px] text-ink-3">
+                  CDC / Public Health Image Library #973
                 </figcaption>
               </figure>
             </Reveal>
           </div>
-          <NumberedRows
-            rows={[
+
+          <div className="mt-24 lg:mt-32 grid md:grid-cols-3 gap-12 md:gap-10">
+            {[
               { title: t.problem.card1Title, desc: t.problem.card1Desc, note: t.problem.card1Fact },
               { title: t.problem.card2Title, desc: t.problem.card2Desc, note: t.problem.card2Fact },
               { title: t.problem.card3Title, desc: t.problem.card3Desc, note: t.problem.card3Fact }
-            ]}
-          />
+            ].map((row, i) => (
+              <div key={i}>
+                <h3 className="font-display font-semibold text-[21px] leading-snug tracking-[-0.015em] text-ink">{stripIndex(row.title)}</h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{row.desc}</p>
+                <p className="mt-4 text-[13px] text-ink-3">{row.note}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* 4. HOW IT WORKS */}
-      <section id="how-it-works" className="border-b border-rule bg-paper-2/60">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
-          <SectionIntro badge={t.howItWorks.badge} title={t.howItWorks.title} desc={t.howItWorks.desc} />
-          <NumberedRows
-            rows={[
+      <section id="how-it-works" className="scroll-mt-14">
+        <div className={`${WRAP} py-28 lg:py-40`}>
+          <Reveal className="max-w-3xl">
+                        <SectionTitle>{t.howItWorks.title}</SectionTitle>
+            <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2 max-w-2xl">{t.howItWorks.desc}</p>
+          </Reveal>
+
+          <ol className="mt-20 lg:mt-28">
+            {[
               { title: t.howItWorks.step1Title, desc: t.howItWorks.step1Desc, note: t.howItWorks.step1Tag },
               { title: t.howItWorks.step2Title, desc: t.howItWorks.step2Desc, note: t.howItWorks.step2Tag },
               { title: t.howItWorks.step3Title, desc: t.howItWorks.step3Desc, note: t.howItWorks.step3Tag }
-            ]}
-          />
+            ].map((step, i) => (
+              <li key={i} className="border-t border-rule">
+                <div className="grid lg:grid-cols-12 gap-4 lg:gap-8 py-10 lg:py-14">
+                  <div className="lg:col-span-1 font-display text-[17px] font-medium text-ink-3 tabular-nums">{i + 1}</div>
+                  <h3 className="lg:col-span-4 font-display font-semibold text-[24px] sm:text-[28px] leading-tight tracking-[-0.02em] text-ink">
+                    {stripIndex(step.title)}
+                  </h3>
+                  <div className="lg:col-start-7 lg:col-span-5">
+                    <p className="text-[17px] leading-relaxed text-ink-2">{step.desc}</p>
+                    <p className="mt-4 text-[13px] text-ink-3">{step.note}</p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
       {/* 5. INTERACTIVE TEST & CALIBRATION BENCH */}
-      <section id="simulator" className="border-b border-rule bg-paper-2/60">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24">
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-end mb-10">
-            <div className="lg:col-span-8">
-              <div className="text-sm text-accent mb-5">{t.simulator.badge}</div>
-              <h2 className="font-display font-medium text-4xl sm:text-5xl text-ink tracking-[-0.04em] leading-[1]">
-                {t.simulator.title}
-              </h2>
-              <p className="mt-5 text-ink-2 leading-relaxed max-w-2xl">
-                {t.simulator.desc}
-              </p>
-            </div>
-            <div className="lg:col-span-4 lg:justify-self-end">
+      <section id="simulator" className="scroll-mt-14">
+        <div className={`${WRAP} py-28 lg:py-40`}>
+
+          <div className="grid lg:grid-cols-12 gap-8 items-end">
+            <Reveal className="lg:col-span-8">
+                            <SectionTitle className="max-w-[18ch]">{t.simulator.title}</SectionTitle>
+              <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2 max-w-2xl">{t.simulator.desc}</p>
+            </Reveal>
+            <Reveal delay={0.1} className="lg:col-span-4 lg:justify-self-end flex flex-wrap items-center gap-x-6 gap-y-3">
               <button
                 type="button"
                 onClick={() => setShow3dSim(true)}
-                className="btn-primary px-5 py-3 text-sm font-medium whitespace-nowrap"
+                className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
               >
-                <Car className="w-4 h-4" />
-                <span>{t.simulator.experience3dBtn}</span>
-                <ArrowRight className="w-4 h-4" />
+                {t.simulator.experience3dBtn}
               </button>
-            </div>
-          </div>
-
-          {/* Main Calibration Console */}
-          <div className="rounded-sm border border-ink bg-panel p-5 sm:p-6">
-
-            {/* Console Top Bar + Web-BLE Hardware Link */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-white/[0.06] text-sm">
-              <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
-                <span className="text-white font-display font-semibold">
-                  {lang === 'tr' ? 'Canlı Test ve Röle Konsolu' : lang === 'de' ? 'Live-Test- und Relaiskonsole' : 'Live Test & Relay Console'}
-                </span>
-              </div>
               <button
                 type="button"
-                onClick={handleConnectBle}
-                className={`px-3.5 py-1.5 rounded-sm border text-xs font-medium flex items-center gap-2 transition-colors ${
-                  bleStatus === 'connected'
-                    ? 'bg-[#132217] border-[#22c55e] text-[#22c55e]'
-                    : 'bg-[#111215] border-white/10 hover:border-[#ea580c] text-zinc-200'
-                }`}
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className="text-[13px] text-ink-3 hover:text-ink-2 transition-colors duration-300"
+                aria-pressed={soundEnabled}
               >
-                <Bluetooth className={`w-3.5 h-3.5 ${bleStatus === 'connected' ? 'text-[#22c55e]' : 'text-[#ea580c]'}`} />
-                <span>
+                {soundEnabled ? t.hero.soundOn : t.hero.soundOff}
+              </button>
+            </Reveal>
+          </div>
+
+          {/* Console */}
+          <Reveal delay={0.1} className="mt-16 lg:mt-20">
+            <div className="rounded-[28px] bg-[#161617] px-5 py-6 sm:p-10">
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/[0.07]">
+                <span className="font-display text-[19px] font-semibold tracking-[-0.015em] text-ink">
+                  {lang === 'tr' ? 'Canlı Test ve Röle Konsolu' : lang === 'de' ? 'Live-Test- und Relaiskonsole' : 'Live Test & Relay Console'}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleConnectBle}
+                  className={`px-4 py-1.5 rounded-full border text-[13px] transition-colors duration-300 ${
+                    bleStatus === 'connected' ? 'border-ink text-ink' : 'border-[#2c2c2f] text-ink-2 hover:border-[#4a4a4e]'
+                  }`}
+                >
                   {bleStatus === 'connected'
                     ? `BLE: ${bleDeviceName}`
                     : bleStatus === 'connecting'
@@ -917,475 +902,343 @@ export default function App() {
                     : lang === 'de'
                     ? 'Hardware verbinden (BLE)'
                     : 'Connect Hardware (BLE)'}
-                </span>
-              </button>
-            </div>
-
-            {bleMessage && (
-              <div className="mb-5 px-4 py-2.5 rounded-sm bg-[#111215] border border-[#ea580c]/40 text-xs text-orange-300">
-                {bleMessage}
+                </button>
               </div>
-            )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              
-              {/* Left Column: Preset Scenarios, Slider & Controls (Col 5) */}
-              <div className="lg:col-span-5 space-y-4">
-                
-                <div>
-                  <div className="flex items-center justify-between text-xs mb-2.5">
-                    <span className="text-zinc-200 font-semibold">{t.simulator.selectScenario}</span>
-                    <span className="text-[#fb923c] font-medium">{t.simulator.thresholdNotice}</span>
+              {bleMessage && <p className="mt-5 text-[13px] text-ink-2">{bleMessage}</p>}
+
+              <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+
+                {/* Controls */}
+                <div className="lg:col-span-5 space-y-9">
+
+                  <div>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+                      <span className="font-medium text-ink">{t.simulator.selectScenario}</span>
+                      <span className="text-ink-3">{t.simulator.thresholdNotice}</span>
+                    </div>
+                    <div className="mt-3">
+                      {presets.map((preset) => {
+                        const isSelected = selectedPreset === preset.id;
+                        const isDanger = preset.bac >= 0.05;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => handleSelectPreset(preset.id, preset.bac)}
+                            aria-pressed={isSelected}
+                            className={`w-full text-left py-3 border-b border-white/[0.06] flex items-center justify-between gap-4 transition-colors duration-300 ${
+                              isSelected ? 'text-ink' : 'text-ink-3 hover:text-ink-2'
+                            }`}
+                          >
+                            <span className="min-w-0">
+                              <span className="block text-[15px] font-medium">{preset.label}</span>
+                              <span className={`block text-[13px] mt-0.5 ${isSelected ? 'text-ink-2' : 'text-ink-3'}`}>{preset.desc}</span>
+                            </span>
+                            <span className={`shrink-0 text-[15px] tabular-nums font-medium ${isSelected && isDanger ? 'text-accent' : ''}`}>
+                              {preset.bac.toFixed(2)}%
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="space-y-2">
-                    {presets.map((preset) => {
-                      const isSelected = selectedPreset === preset.id;
-                      const isDanger = preset.bac >= 0.05;
-                      return (
+                  <div>
+                    <div className="flex items-baseline justify-between text-[13px]">
+                      <span className="font-medium text-ink">{t.simulator.customBac}</span>
+                      <span className={`font-display text-[17px] font-semibold tabular-nums ${stateText(bacValue >= 0.05)}`}>
+                        {bacValue.toFixed(3)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min="0"
+                      max="0.25"
+                      step="0.005"
+                      value={bacValue}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setBacValue(val);
+                        setSelectedPreset('custom');
+                        setSimStatus('idle');
+                      }}
+                      className="industrial-slider mt-4"
+                      aria-label={t.simulator.customBac}
+                    />
+                    <div className="mt-2 flex justify-between text-[12px] text-ink-3">
+                      <span>{t.simulator.soberLabel}</span>
+                      <span className="text-ink-2">{t.simulator.limitLabel}</span>
+                      <span>{t.simulator.dangerousLabel}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-[13px] font-medium text-ink">{t.simulator.intakeGateTitle}</div>
+                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-1 p-1 rounded-[14px] bg-[#18181a] text-[13px]">
+                      {([
+                        { mode: 'valid_breath', label: t.simulator.validBreathBtn },
+                        { mode: 'cheat_balloon', label: t.simulator.cheatBalloonBtn }
+                      ] as const).map((opt) => (
                         <button
-                          key={preset.id}
+                          key={opt.mode}
                           type="button"
-                          onClick={() => handleSelectPreset(preset.id, preset.bac)}
-                          className={`w-full text-left px-3.5 py-2.5 rounded-sm border transition-colors flex items-center justify-between text-xs ${
-                            isSelected
-                              ? isDanger
-                                ? 'bg-[#2a140c] border-[#ea580c] text-white'
-                                : 'bg-[#23262e] border-white/30 text-white'
-                              : 'bg-[#111215] border-white/[0.06] text-zinc-400 hover:border-white/20 hover:text-zinc-200'
+                          aria-pressed={intakeMode === opt.mode}
+                          onClick={() => {
+                            setIntakeMode(opt.mode);
+                            setSimStatus('idle');
+                            synth.playTick();
+                          }}
+                          className={`px-3 py-2 rounded-[10px] text-left transition-colors duration-300 ${
+                            intakeMode === opt.mode ? 'bg-[#2c2c2e] text-ink' : 'text-ink-3 hover:text-ink-2'
                           }`}
                         >
-                          <div>
-                            <span className="font-semibold text-sm">{preset.label}</span>
-                            <div className="text-xs text-zinc-400 mt-0.5">{preset.desc}</div>
-                          </div>
-                          <div className={`px-2.5 py-1 rounded-sm text-xs tabular-nums font-semibold ${
-                            isDanger ? 'bg-[#ea580c]/15 text-[#fb923c]' : 'bg-[#1b1d23] text-zinc-300'
-                          }`}>
-                            {preset.bac.toFixed(2)}%
-                          </div>
+                          {opt.label}
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Ergonomic BAC Slider */}
-                <div className="p-4 rounded-sm bg-[#111215] border border-white/[0.06] space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-zinc-300 font-medium">{t.simulator.customBac}</span>
-                    <span className="text-[#fb923c] font-display font-bold tabular-nums text-sm">
-                      {bacValue.toFixed(3)}%
-                    </span>
+                      ))}
+                    </div>
                   </div>
 
-                  <input
-                    type="range"
-                    min="0"
-                    max="0.25"
-                    step="0.005"
-                    value={bacValue}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      setBacValue(val);
-                      setSelectedPreset('custom');
-                      setSimStatus('idle');
-                    }}
-                    className="industrial-slider"
-                  />
-
-                  <div className="flex justify-between text-xs text-zinc-500">
-                    <span>{t.simulator.soberLabel}</span>
-                    <span className="text-[#fb923c] font-semibold">{t.simulator.limitLabel}</span>
-                    <span>{t.simulator.dangerousLabel}</span>
-                  </div>
-                </div>
-
-                {/* Anti-Cheat Dual Gate Mode Selector */}
-                <div className="p-4 rounded-sm bg-[#111215] border border-white/[0.06] space-y-2.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-zinc-200">{t.simulator.intakeGateTitle}</span>
-                    <ShieldCheck className={`w-4 h-4 ${intakeMode === 'valid_breath' ? 'text-[#22c55e]' : 'text-[#ea580c]'}`} />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIntakeMode('valid_breath');
-                        setSimStatus('idle');
-                        synth.playTick();
-                      }}
-                      className={`px-3 py-2 rounded-sm border text-left transition-colors ${
-                        intakeMode === 'valid_breath'
-                          ? 'bg-[#132217] border-[#22c55e] text-[#69db7c] font-semibold'
-                          : 'bg-[#1b1d23] border-white/[0.06] text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {t.simulator.validBreathBtn}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIntakeMode('cheat_balloon');
-                        setSimStatus('idle');
-                        synth.playTick();
-                      }}
-                      className={`px-3 py-2 rounded-sm border text-left transition-colors ${
-                        intakeMode === 'cheat_balloon'
-                          ? 'bg-[#2a140c] border-[#ea580c] text-[#fb923c] font-semibold'
-                          : 'bg-[#1b1d23] border-white/[0.06] text-zinc-400 hover:text-zinc-200'
-                      }`}
-                    >
-                      {t.simulator.cheatBalloonBtn}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Primary Test Action Buttons */}
-                <div className="space-y-2.5 pt-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={runSimulationTest}
-                      disabled={isTesting}
-                      className={`flex-1 py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 ${
-                        isTesting
-                          ? 'rounded-sm bg-[#24262b] border border-white/10 text-zinc-500 cursor-not-allowed'
-                          : 'text-white tactile-btn-orange'
-                      }`}
-                    >
-                      {isTesting ? (
-                        <>
-                          <RotateCcw className="w-4 h-4 animate-spin" />
-                          <span>{t.simulator.analyzingBtn}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Wind className="w-4 h-4" />
-                          <span>{t.simulator.breatheBtn}</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={startMicBlowTest}
-                      className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 ${
-                        isMicListening
-                          ? 'rounded-sm bg-[#ea580c] text-white border border-white/25'
-                          : 'text-zinc-200 tactile-btn-metal'
-                      }`}
-                      title={lang === 'tr' ? 'Gerçek mikrofona üfleyerek test et' : 'Blow into microphone'}
-                    >
-                      <Mic className="w-4 h-4 text-[#ea580c]" />
-                      <span>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={runSimulationTest}
+                        disabled={isTesting}
+                        className={`flex-1 min-w-[10rem] px-6 py-3 rounded-full text-[15px] font-medium transition-colors duration-300 ${
+                          isTesting ? 'bg-[#18181a] text-ink-3 cursor-not-allowed' : 'bg-ink text-black hover:bg-white'
+                        }`}
+                      >
+                        {isTesting ? t.simulator.analyzingBtn : t.simulator.breatheBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={startMicBlowTest}
+                        className={`px-5 py-3 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors duration-300 ${
+                          isMicListening ? 'bg-accent text-black' : 'tactile-btn-metal text-ink'
+                        }`}
+                        title={lang === 'tr' ? 'Gerçek mikrofona üfleyerek test et' : 'Blow into microphone'}
+                      >
                         {isMicListening
                           ? lang === 'tr' ? 'Dinleniyor...' : 'Listening...'
                           : lang === 'tr' ? 'Mikrofona Üfle' : lang === 'de' ? 'Mikro-Test' : 'Blow Mic'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleResetSimulator}
-                      className="p-3 text-zinc-300 hover:text-white tactile-btn-metal"
-                      title={t.simulator.resetTitle}
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {isMicListening && (
-                    <div className="p-3.5 rounded-sm bg-[#111215] border border-[#ea580c] text-xs space-y-2">
-                      <div className="flex items-center justify-between text-[#fb923c] font-semibold">
-                        <span>
-                          {lang === 'tr'
-                            ? 'Mikrofona 2 saniye üfleyin...'
-                            : lang === 'de'
-                            ? '2 Sekunden ins Mikrofon pusten...'
-                            : 'Blow into microphone for 2s...'}
-                        </span>
-                        <span className="tabular-nums">{testProgress}%</span>
-                      </div>
-                      <div className="h-2 w-full rounded-full bg-[#1b1d23] overflow-hidden">
-                        <div
-                          className="h-full bg-[#ea580c] transition-all duration-75"
-                          style={{ width: `${Math.max(testProgress, micAirflowLevel * 0.25)}%` }}
-                        />
-                      </div>
-                      <div className="flex justify-between text-xs text-zinc-400 tabular-nums">
-                        <span>{lang === 'tr' ? 'Hava Akışı' : 'Airflow'}: {micAirflowLevel}%</span>
-                        <span>{lang === 'tr' ? 'Hedef' : 'Target'}: 100%</span>
-                      </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetSimulator}
+                        className="px-2 py-3 text-[13px] text-ink-3 hover:text-ink-2 transition-colors duration-300 whitespace-nowrap"
+                      >
+                        {t.simulator.resetTitle}
+                      </button>
                     </div>
-                  )}
 
-                  {micNotice && (
-                    <div className="p-3 rounded-sm bg-[#111215] border border-[#ea580c]/40 text-xs text-orange-300">
-                      {micNotice}
-                    </div>
-                  )}
-                </div>
-
-              </div>
-
-              {/* Right Column: Clean Telemetry Display & Mock Phone & Widmark (Col 7) */}
-              <div className="lg:col-span-7 space-y-4">
-                
-                <div className="rounded-sm border border-white/[0.08] bg-[#111215] p-5 sm:p-6">
-                  
-                  <div className="flex items-center justify-between pb-3.5 mb-5 border-b border-white/[0.06] text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className={`w-2.5 h-2.5 rounded-full ${
-                        simStatus === 'passed'
-                          ? 'bg-[#22c55e]'
-                          : simStatus === 'locked' || simStatus === 'cheat_blocked'
-                          ? 'bg-[#ea580c]'
-                          : 'bg-zinc-600'
-                      }`}></span>
-                      <span className="text-zinc-200 font-semibold">{t.simulator.sampleIntake}</span>
-                    </div>
-                    <span className="text-zinc-400">{isTesting ? t.simulator.analyzingText : t.simulator.fuelCellMeasurement}</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
-                    
-                    <div className="p-5 rounded-sm bg-[#16181d] border border-white/[0.06] text-center">
-                      <div className="h-16 w-full flex items-center justify-center mb-3">
-                        <svg className="w-full h-full" viewBox="0 0 200 60" preserveAspectRatio="none">
-                          <path
-                            d={
-                              isTesting
-                                ? `M 0 30 Q 25 ${30 - (testProgress % 30)}, 50 30 T 100 30 T 150 30 T 200 30`
-                                : simStatus === 'locked' || simStatus === 'cheat_blocked'
-                                ? 'M 0 30 L 30 10 L 60 50 L 90 10 L 120 50 L 150 15 L 200 30'
-                                : simStatus === 'passed'
-                                ? 'M 0 30 Q 50 20, 100 30 T 200 30'
-                                : 'M 0 30 L 200 30'
-                            }
-                            fill="transparent"
-                            stroke={
-                              simStatus === 'locked' || simStatus === 'cheat_blocked'
-                                ? '#ea580c'
-                                : simStatus === 'passed'
-                                ? '#22c55e'
-                                : '#71717a'
-                            }
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
+                    {isMicListening && (
+                      <div className="mt-5 text-[13px]">
+                        <div className="flex items-center justify-between text-ink">
+                          <span>
+                            {lang === 'tr'
+                              ? 'Mikrofona 2 saniye üfleyin...'
+                              : lang === 'de'
+                              ? '2 Sekunden ins Mikrofon pusten...'
+                              : 'Blow into microphone for 2s...'}
+                          </span>
+                          <span className="tabular-nums">{testProgress}%</span>
+                        </div>
+                        <div className="mt-2 h-1 w-full rounded-full bg-[#1c1c1e] overflow-hidden">
+                          <div
+                            className="h-full bg-accent"
+                            style={{ width: `${Math.max(testProgress, micAirflowLevel * 0.25)}%` }}
                           />
-                        </svg>
-                      </div>
-
-                      <div className="text-xs text-zinc-400 font-medium">{t.simulator.currentBac}</div>
-                      <div className={`font-display text-4xl font-bold tracking-tight tabular-nums mt-1 ${
-                        simStatus === 'locked' || simStatus === 'cheat_blocked'
-                          ? 'text-[#fb923c]'
-                          : simStatus === 'passed'
-                          ? 'text-[#22c55e]'
-                          : 'text-white'
-                      }`}>
-                        {simStatus === 'passed' || simStatus === 'locked' ? `${bacValue.toFixed(3)}%` : '— —'}
-                      </div>
-                      <div className="text-xs text-zinc-500 mt-1.5">{t.simulator.safeLimitText}</div>
-                    </div>
-
-                    <div className="space-y-2.5 text-xs">
-                      <div className="p-3 rounded-sm bg-[#16181d] border border-white/[0.06]">
-                        <div className="text-zinc-400">{t.simulator.relayBus}</div>
-                        <div className={`text-sm font-semibold mt-0.5 ${
-                          simStatus === 'passed'
-                            ? 'text-[#22c55e]'
-                            : simStatus === 'locked' || simStatus === 'cheat_blocked'
-                            ? 'text-[#fb923c]'
-                            : 'text-zinc-200'
-                        }`}>
-                          {simStatus === 'passed'
-                            ? t.simulator.starterEngaged
-                            : simStatus === 'cheat_blocked'
-                            ? t.simulator.starterCheatBlocked
-                            : simStatus === 'locked'
-                            ? t.simulator.starterLocked
-                            : t.simulator.starterReady}
+                        </div>
+                        <div className="mt-2 flex justify-between text-ink-3 tabular-nums">
+                          <span>{lang === 'tr' ? 'Hava Akışı' : 'Airflow'}: {micAirflowLevel}%</span>
+                          <span>{lang === 'tr' ? 'Hedef' : 'Target'}: 100%</span>
                         </div>
                       </div>
+                    )}
 
-                      <div className="p-3 rounded-sm bg-[#16181d] border border-white/[0.06]">
-                        <div className="text-zinc-400">{t.simulator.intakeGateTitle}</div>
-                        <div className={`text-xs font-semibold mt-0.5 ${
-                          simStatus === 'cheat_blocked' || intakeMode === 'cheat_balloon'
-                            ? 'text-[#fb923c]'
-                            : simStatus === 'passed' || simStatus === 'locked'
-                            ? 'text-[#22c55e]'
-                            : 'text-zinc-200'
-                        }`}>
-                          {intakeMode === 'cheat_balloon'
-                            ? t.simulator.antiCheatFail
-                            : simStatus === 'passed' || simStatus === 'locked'
-                            ? t.simulator.antiCheatPass
-                            : t.simulator.antiCheatStandby}
-                        </div>
-                      </div>
-
-                      <div className="p-3 rounded-sm bg-[#16181d] border border-white/[0.06]">
-                        <div className="text-zinc-400">
-                          {lang === 'tr' ? 'Acil LTE Bildirimi' : lang === 'de' ? 'LTE-Notfallmeldung' : 'Emergency LTE Link'}
-                        </div>
-                        <div className={`text-xs font-semibold mt-0.5 ${
-                          simStatus === 'locked' ? 'text-[#fb923c]' : 'text-zinc-300'
-                        }`}>
-                          {simStatus === 'locked' ? t.simulator.lteTxActive : t.simulator.lteStandby}
-                        </div>
-                      </div>
-
-                      <div className="p-3 rounded-sm bg-[#16181d] border border-white/[0.06]">
-                        <div className="text-zinc-400">
-                          {lang === 'tr' ? 'Sistem Değerlendirmesi' : lang === 'de' ? 'Systemstatus' : 'System Assessment'}
-                        </div>
-                        <div className="text-xs font-semibold text-white mt-0.5 leading-snug">
-                          {simStatus === 'passed' && t.simulator.statusPassedTitle}
-                          {simStatus === 'locked' && t.simulator.statusLockedTitle}
-                          {simStatus === 'cheat_blocked' && t.simulator.statusCheatTitle}
-                          {simStatus === 'testing' && t.simulator.statusTestingTitle}
-                          {simStatus === 'idle' && t.simulator.statusIdleTitle}
-                        </div>
-                        {simStatus === 'cheat_blocked' && (
-                          <div className="text-xs text-[#fb923c] mt-1 leading-relaxed">
-                            {t.simulator.statusCheatDesc}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
+                    {micNotice && <p className="mt-4 text-[13px] text-ink-2">{micNotice}</p>}
                   </div>
-
                 </div>
 
-                {/* Interactive Mock Phone & Rideshare Dispatch (When Locked) */}
-                {simStatus === 'locked' && (
-                  <EmergencyPhoneMock
-                    bacValue={bacValue}
-                    lang={lang}
-                    gpsText={t.simulator.gpsText}
-                    onSoundClick={() => synth.playTick()}
-                  />
-                )}
-
-                {/* Widmark Estimator Card */}
-                <div className="p-4 sm:p-5 rounded-sm bg-[#111215] border border-white/[0.08] text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-                    <span className="text-zinc-200 font-semibold text-sm">{t.simulator.calcTitle}</span>
-                    <span className="text-[#fb923c] font-display font-bold tabular-nums text-sm">
-                      {t.simulator.calcEst.replace('{bac}', estimatedBac.toFixed(3))}
+                {/* Readout */}
+                <div className="lg:col-span-7 lg:pl-12 lg:border-l border-white/[0.07]">
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="font-medium text-ink">{t.simulator.sampleIntake}</span>
+                    <span className={isTesting ? 'text-accent' : 'text-ink-3'}>
+                      {isTesting ? t.simulator.analyzingText : t.simulator.fuelCellMeasurement}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 items-end">
-                    <div>
-                      <span className="text-zinc-400 block mb-1.5">{t.simulator.drinksLabel}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setDrinksCount(Math.max(0, drinksCount - 1))}
-                          className="w-7 h-7 rounded-sm bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
-                        >
-                          -
-                        </button>
-                        <span className="text-white font-semibold px-1 tabular-nums">{drinksCount}</span>
-                        <button
-                          type="button"
-                          onClick={() => setDrinksCount(drinksCount + 1)}
-                          className="w-7 h-7 rounded-sm bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
-                        >
-                          +
-                        </button>
-                      </div>
+                  <div className="mt-8">
+                    <div className="text-[13px] text-ink-3">{t.simulator.currentBac}</div>
+                    <div className={`mt-2 font-display font-semibold text-[clamp(3.25rem,7vw,5rem)] leading-none tracking-[-0.04em] tabular-nums ${
+                      isAlarm ? 'text-accent' : simStatus === 'passed' ? 'text-ink' : 'text-ink-3'
+                    }`}>
+                      {simStatus === 'passed' || simStatus === 'locked' ? `${bacValue.toFixed(3)}%` : '— —'}
                     </div>
-                    <div>
-                      <span className="text-zinc-400 block mb-1.5">{t.simulator.hoursLabel}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setHoursElapsed(Math.max(1, hoursElapsed - 1))}
-                          className="w-7 h-7 rounded-sm bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
-                        >
-                          -
-                        </button>
-                        <span className="text-white font-semibold px-1 tabular-nums">{hoursElapsed}h</span>
-                        <button
-                          type="button"
-                          onClick={() => setHoursElapsed(hoursElapsed + 1)}
-                          className="w-7 h-7 rounded-sm bg-[#1b1d23] border border-white/10 font-semibold hover:bg-[#252830]"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                    <div>
-                      <span className="text-zinc-400 block mb-1.5">{t.simulator.weightLabel}</span>
-                      <select
-                        value={userWeight}
-                        onChange={(e) => setUserWeight(parseInt(e.target.value))}
-                        className="h-7 rounded-sm bg-[#1b1d23] border border-white/10 px-2 text-zinc-200 w-full"
-                      >
-                        <option value="55">55 kg</option>
-                        <option value="60">60 kg</option>
-                        <option value="70">70 kg</option>
-                        <option value="80">80 kg</option>
-                        <option value="90">90 kg</option>
-                      </select>
-                    </div>
-                    <div>
-                      <span className="text-zinc-400 block mb-1.5">
-                        {lang === 'tr' ? 'Dağılım (r)' : lang === 'de' ? 'Faktor (r)' : 'Factor (r)'}
-                      </span>
-                      <div className="flex items-center h-7 rounded-sm bg-[#1b1d23] border border-white/10 p-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setUserGender('male')}
-                          className={`flex-1 h-full rounded-sm text-[11px] font-semibold transition-colors tabular-nums ${
-                            userGender === 'male' ? 'bg-[#ea580c] text-white' : 'text-zinc-400 hover:text-zinc-200'
-                          }`}
-                          title="r = 0.68"
-                        >
-                          {lang === 'tr' ? 'E·0.68' : lang === 'de' ? 'M·0.68' : 'M·0.68'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setUserGender('female')}
-                          className={`flex-1 h-full rounded-sm text-[11px] font-semibold transition-colors tabular-nums ${
-                            userGender === 'female' ? 'bg-[#ea580c] text-white' : 'text-zinc-400 hover:text-zinc-200'
-                          }`}
-                          title="r = 0.55"
-                        >
-                          {lang === 'tr' ? 'K·0.55' : lang === 'de' ? 'W·0.55' : 'F·0.55'}
-                        </button>
-                      </div>
-                    </div>
-                    <div className="col-span-2 sm:col-span-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBacValue(estimatedBac);
-                          setSelectedPreset('custom');
-                          setSimStatus('idle');
-                          synth.playTick();
-                        }}
-                        className="w-full h-8 text-white text-xs font-semibold tactile-btn-metal"
-                      >
-                        {t.simulator.applyBtn}
-                      </button>
-                    </div>
+                    <div className="mt-3 text-[13px] text-ink-3">{t.simulator.safeLimitText}</div>
+                    <svg className="mt-6 w-full h-10" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
+                      <path
+                        d={
+                          isTesting
+                            ? `M 0 20 Q 25 ${20 - (testProgress % 20)}, 50 20 T 100 20 T 150 20 T 200 20`
+                            : isAlarm
+                            ? 'M 0 20 L 30 6 L 60 34 L 90 6 L 120 34 L 150 10 L 200 20'
+                            : simStatus === 'passed'
+                            ? 'M 0 20 Q 50 13, 100 20 T 200 20'
+                            : 'M 0 20 L 200 20'
+                        }
+                        fill="none"
+                        stroke={isAlarm || isTesting ? '#f26b1d' : simStatus === 'passed' ? '#f5f5f7' : '#3a3a3d'}
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    </svg>
                   </div>
-                </div>
 
+                  <dl className="mt-8 text-[13px]">
+                    <div className="py-4 border-t border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-6">
+                      <dt className="text-ink-3">{t.simulator.relayBus}</dt>
+                      <dd className={`font-medium ${stateText(isAlarm)}`}>
+                        {simStatus === 'passed'
+                          ? t.simulator.starterEngaged
+                          : simStatus === 'cheat_blocked'
+                          ? t.simulator.starterCheatBlocked
+                          : simStatus === 'locked'
+                          ? t.simulator.starterLocked
+                          : t.simulator.starterReady}
+                      </dd>
+                    </div>
+                    <div className="py-4 border-t border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-6">
+                      <dt className="text-ink-3">{t.simulator.intakeGateTitle}</dt>
+                      <dd className={`font-medium ${stateText(simStatus === 'cheat_blocked' || intakeMode === 'cheat_balloon')}`}>
+                        {intakeMode === 'cheat_balloon'
+                          ? t.simulator.antiCheatFail
+                          : simStatus === 'passed' || simStatus === 'locked'
+                          ? t.simulator.antiCheatPass
+                          : t.simulator.antiCheatStandby}
+                      </dd>
+                    </div>
+                    <div className="py-4 border-t border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-6">
+                      <dt className="text-ink-3">
+                        {lang === 'tr' ? 'Acil LTE Bildirimi' : lang === 'de' ? 'LTE-Notfallmeldung' : 'Emergency LTE Link'}
+                      </dt>
+                      <dd className={`font-medium ${stateText(simStatus === 'locked')}`}>
+                        {simStatus === 'locked' ? t.simulator.lteTxActive : t.simulator.lteStandby}
+                      </dd>
+                    </div>
+                    <div className="py-4 border-t border-white/[0.07] grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-6">
+                      <dt className="text-ink-3">
+                        {lang === 'tr' ? 'Sistem Değerlendirmesi' : lang === 'de' ? 'Systemstatus' : 'System Assessment'}
+                      </dt>
+                      <dd className="font-medium text-ink">
+                        {simStatus === 'passed' && t.simulator.statusPassedTitle}
+                        {simStatus === 'locked' && t.simulator.statusLockedTitle}
+                        {simStatus === 'cheat_blocked' && t.simulator.statusCheatTitle}
+                        {simStatus === 'testing' && t.simulator.statusTestingTitle}
+                        {simStatus === 'idle' && t.simulator.statusIdleTitle}
+                        {simStatus === 'cheat_blocked' && (
+                          <span className="block mt-1 font-normal text-ink-2 leading-relaxed">{t.simulator.statusCheatDesc}</span>
+                        )}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {simStatus === 'locked' && (
+                    <div className="mt-8">
+                      <EmergencyPhoneMock
+                        bacValue={bacValue}
+                        lang={lang}
+                        gpsText={t.simulator.gpsText}
+                        onSoundClick={() => synth.playTick()}
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
 
+              {/* Widmark estimator */}
+              <div className="mt-12 pt-8 border-t border-white/[0.07]">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-display text-[17px] font-semibold tracking-[-0.01em] text-ink">{t.simulator.calcTitle}</span>
+                  <span className="font-display text-[17px] font-medium tabular-nums text-ink-2">
+                    {t.simulator.calcEst.replace('{bac}', estimatedBac.toFixed(3))}
+                  </span>
+                </div>
+
+                <div className="mt-6 grid grid-cols-2 sm:grid-cols-5 gap-x-6 gap-y-6 items-end text-[13px]">
+                  {[
+                    { label: t.simulator.drinksLabel, value: `${drinksCount}`, dec: () => setDrinksCount(Math.max(0, drinksCount - 1)), inc: () => setDrinksCount(drinksCount + 1) },
+                    { label: t.simulator.hoursLabel, value: `${hoursElapsed}h`, dec: () => setHoursElapsed(Math.max(1, hoursElapsed - 1)), inc: () => setHoursElapsed(hoursElapsed + 1) }
+                  ].map((s) => (
+                    <div key={s.label}>
+                      <span className="block mb-2 text-ink-3">{s.label}</span>
+                      <div className="flex items-center gap-3">
+                        <button type="button" onClick={s.dec} aria-label="−" className="w-8 h-8 rounded-full bg-[#18181a] text-ink hover:bg-[#232325] transition-colors duration-300">−</button>
+                        <span className="min-w-[2ch] text-center text-[15px] font-medium text-ink tabular-nums">{s.value}</span>
+                        <button type="button" onClick={s.inc} aria-label="+" className="w-8 h-8 rounded-full bg-[#18181a] text-ink hover:bg-[#232325] transition-colors duration-300">+</button>
+                      </div>
+                    </div>
+                  ))}
+                  <div>
+                    <span className="block mb-2 text-ink-3">{t.simulator.weightLabel}</span>
+                    <select
+                      value={userWeight}
+                      onChange={(e) => setUserWeight(parseInt(e.target.value))}
+                      className="h-8 w-full rounded-full bg-[#18181a] px-3 text-ink border-0"
+                    >
+                      <option value="55">55 kg</option>
+                      <option value="60">60 kg</option>
+                      <option value="70">70 kg</option>
+                      <option value="80">80 kg</option>
+                      <option value="90">90 kg</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span className="block mb-2 text-ink-3">
+                      {lang === 'tr' ? 'Dağılım (r)' : lang === 'de' ? 'Faktor (r)' : 'Factor (r)'}
+                    </span>
+                    <div className="flex h-8 p-0.5 rounded-full bg-[#18181a]">
+                      {([
+                        { g: 'male', label: lang === 'tr' ? 'E·0.68' : 'M·0.68', title: 'r = 0.68' },
+                        { g: 'female', label: lang === 'tr' ? 'K·0.55' : lang === 'de' ? 'W·0.55' : 'F·0.55', title: 'r = 0.55' }
+                      ] as const).map((o) => (
+                        <button
+                          key={o.g}
+                          type="button"
+                          title={o.title}
+                          onClick={() => setUserGender(o.g)}
+                          className={`flex-1 rounded-full text-[12px] font-medium tabular-nums transition-colors duration-300 ${
+                            userGender === o.g ? 'bg-[#2c2c2e] text-ink' : 'text-ink-3 hover:text-ink-2'
+                          }`}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBacValue(estimatedBac);
+                        setSelectedPreset('custom');
+                        setSimStatus('idle');
+                        synth.playTick();
+                      }}
+                      className="w-full h-8 rounded-full text-[13px] font-medium text-ink tactile-btn-metal"
+                    >
+                      {t.simulator.applyBtn}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
+          </Reveal>
 
-          </div>
-
-          {/* Reflex & Braking Distance Mini Game */}
+          {/* Reflex & braking distance mini game */}
           <ReflexBrakingGame
             lang={lang}
             currentBac={bacValue}
@@ -1395,144 +1248,135 @@ export default function App() {
               else synth.playRelayClick();
             }}
           />
-
         </div>
       </section>
 
       {/* 6. ARCHITECTURE */}
-      <section id="features" className="border-b border-rule">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 mb-12">
-            <SectionIntro badge={t.features.badge} title={t.features.title} desc={t.features.desc} />
+      <section id="features" className="scroll-mt-14">
+        <div className={`${WRAP} py-28 lg:py-40 grid lg:grid-cols-12 gap-16 lg:gap-8`}>
+          <div className="lg:col-span-4">
+            <Reveal className="lg:sticky lg:top-28">
+                            <SectionTitle className="!text-[clamp(2rem,3.2vw,3rem)] [hyphens:manual]">{t.features.title}</SectionTitle>
+              <p className="mt-6 text-[17px] leading-[1.55] text-ink-2">{t.features.desc}</p>
+            </Reveal>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-rule">
+          <div className="lg:col-start-6 lg:col-span-7 grid sm:grid-cols-2 gap-x-12 gap-y-14 lg:pt-40">
             {[
-              { icon: <Lock className="w-4 h-4" />, title: t.features.feat1Title, desc: t.features.feat1Desc, tag: t.features.feat1Tag },
-              { icon: <Bell className="w-4 h-4" />, title: t.features.feat2Title, desc: t.features.feat2Desc, tag: t.features.feat2Tag },
-              { icon: <ShieldCheck className="w-4 h-4" />, title: t.features.feat3Title, desc: t.features.feat3Desc, tag: t.features.feat3Tag },
-              { icon: <Zap className="w-4 h-4" />, title: t.features.feat4Title, desc: t.features.feat4Desc, tag: t.features.feat4Tag },
-              { icon: <Car className="w-4 h-4" />, title: t.features.feat5Title, desc: t.features.feat5Desc, tag: t.features.feat5Tag },
-              { icon: <Smartphone className="w-4 h-4" />, title: t.features.feat6Title, desc: t.features.feat6Desc, tag: t.features.feat6Tag }
+              { title: t.features.feat1Title, desc: t.features.feat1Desc, tag: t.features.feat1Tag },
+              { title: t.features.feat2Title, desc: t.features.feat2Desc, tag: t.features.feat2Tag },
+              { title: t.features.feat3Title, desc: t.features.feat3Desc, tag: t.features.feat3Tag },
+              { title: t.features.feat4Title, desc: t.features.feat4Desc, tag: t.features.feat4Tag },
+              { title: t.features.feat5Title, desc: t.features.feat5Desc, tag: t.features.feat5Tag },
+              { title: t.features.feat6Title, desc: t.features.feat6Desc, tag: t.features.feat6Tag }
             ].map((feat, idx) => (
-              <Reveal key={idx} delay={(idx % 3) * 0.08} className="group relative p-6 sm:p-8 border-r border-b border-rule flex flex-col transition-colors hover:bg-paper-2">
-                <span className="absolute left-0 top-0 h-[2px] w-0 bg-accent transition-all duration-500 group-hover:w-full" />
-                <div className="flex items-center justify-between text-ink">
-                  {feat.icon}
-                  <span className="font-mono text-[11px] text-ink-3">M-{String(idx + 1).padStart(2, '0')}</span>
-                </div>
-                <h3 className="mt-6 font-display font-semibold text-lg text-ink">{feat.title}</h3>
-                <p className="mt-2 text-sm text-ink-2 leading-relaxed flex-1">{feat.desc}</p>
-                <div className="mt-6 text-xs text-ink-3">{feat.tag}</div>
-              </Reveal>
+              <div key={idx}>
+                <h3 className="font-display font-semibold text-[19px] leading-snug tracking-[-0.015em] text-ink">{feat.title}</h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{feat.desc}</p>
+                <p className="mt-4 text-[13px] text-ink-3">{feat.tag}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 7. DEVELOPMENT TEAM */}
-      <section id="team" className="border-b border-rule bg-paper-2/60">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 mb-12">
-            <SectionIntro badge={t.team.badge} title={t.team.title} desc={t.team.desc} />
-          </div>
+      {/* 7. TEAM */}
+      <section id="team" className="scroll-mt-14">
+        <div className={`${WRAP} py-28 lg:py-40`}>
+          <Reveal className="max-w-3xl">
+            <SectionTitle>{t.team.badge}</SectionTitle>
+            <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2">{t.team.desc}</p>
+          </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 border-t border-ink">
+          <div className="mt-20 grid md:grid-cols-3 gap-12 md:gap-10">
             {[
-              { code: '01', role: t.team.member1Role, desc: t.team.member1Desc },
-              { code: '02', role: t.team.member2Role, desc: t.team.member2Desc },
-              { code: '03', role: t.team.member3Role, desc: t.team.member3Desc }
+              { role: t.team.member1Role, desc: t.team.member1Desc },
+              { role: t.team.member2Role, desc: t.team.member2Desc },
+              { role: t.team.member3Role, desc: t.team.member3Desc }
             ].map((m, idx) => (
-              <div key={idx} className={`py-8 md:px-8 border-b border-rule ${idx > 0 ? 'md:border-l' : 'md:pl-0'}`}>
-                <div className="font-mono text-xs text-accent">{m.code}</div>
-                <h3 className="mt-4 font-display font-semibold text-lg text-ink">{m.role}</h3>
-                <p className="mt-2 text-sm text-ink-2 leading-relaxed">{m.desc}</p>
+              <div key={idx}>
+                <h3 className="font-display font-semibold text-[19px] tracking-[-0.015em] text-ink">{m.role}</h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{m.desc}</p>
               </div>
             ))}
           </div>
 
-          <div className="mt-12 pt-8 border-t border-rule flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div>
-              <h4 className="font-display font-semibold text-xl text-ink">{t.team.visionTitle}</h4>
-              <p className="mt-2 text-ink-2 max-w-xl leading-relaxed">{t.team.visionDesc}</p>
+          <Reveal className="mt-24 lg:mt-32 grid lg:grid-cols-12 gap-8 items-end">
+            <div className="lg:col-start-5 lg:col-span-6">
+              <h3 className="font-display font-semibold text-[28px] sm:text-[32px] leading-tight tracking-[-0.025em] text-ink">{t.team.visionTitle}</h3>
+              <p className="mt-4 text-[17px] leading-[1.55] text-ink-2">{t.team.visionDesc}</p>
             </div>
-            <a href="#simulator" className="btn-primary px-5 py-3 text-sm font-medium whitespace-nowrap shrink-0">
-              <span>{t.team.exploreBtn}</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </div>
+            <div className="lg:col-span-2 lg:justify-self-end">
+              <a href="#simulator" className="text-[15px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap">
+                {t.team.exploreBtn}
+              </a>
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* 8. FAQ & PROJECT UPDATES */}
-      <section className="border-b border-rule">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16">
-          <div className="lg:col-span-4">
-            <SectionIntro badge="FAQ" title={t.faq.title} desc={t.faq.desc} />
-          </div>
+      {/* 8. FAQ & UPDATES */}
+      <section>
+        <div className={`${WRAP} py-28 lg:py-40 grid lg:grid-cols-12 gap-16 lg:gap-8`}>
+          <Reveal className="lg:col-span-4">
+            <SectionTitle className="!text-[clamp(2rem,3.2vw,3rem)]">{t.faq.title}</SectionTitle>
+            <p className="mt-6 text-[17px] leading-[1.55] text-ink-2">{t.faq.desc}</p>
+          </Reveal>
 
-          <div className="lg:col-span-8">
-            <dl className="border-t border-ink">
+          <div className="lg:col-start-6 lg:col-span-7">
+            <dl>
               {[
                 { q: t.faq.q1, a: t.faq.a1 },
                 { q: t.faq.q2, a: t.faq.a2 },
                 { q: t.faq.q3, a: t.faq.a3 },
                 { q: t.faq.q4, a: t.faq.a4 },
               ].map((item, idx) => (
-                <div key={idx} className="py-6 border-b border-rule">
-                  <dt className="font-display font-semibold text-ink">{item.q}</dt>
-                  <dd className="mt-2 text-ink-2 leading-relaxed">{item.a}</dd>
+                <div key={idx} className="py-7 border-t border-rule first:border-t-0 first:pt-0">
+                  <dt className="font-display font-semibold text-[19px] tracking-[-0.015em] text-ink">{item.q}</dt>
+                  <dd className="mt-3 text-[15px] leading-relaxed text-ink-2">{item.a}</dd>
                 </div>
               ))}
             </dl>
 
-            {/* Development Updates Form */}
-            <div className="mt-12">
-              <h3 className="font-display font-semibold text-xl text-ink">{t.faq.formTitle}</h3>
-              <p className="mt-2 text-ink-2 max-w-md">{t.faq.formDesc}</p>
+            <Reveal className="mt-20">
+              <h3 className="font-display font-semibold text-[24px] tracking-[-0.02em] text-ink">{t.faq.formTitle}</h3>
+              <p className="mt-3 text-[15px] leading-relaxed text-ink-2 max-w-md">{t.faq.formDesc}</p>
 
               {subscribeSubmitted ? (
-                <div className="mt-5 inline-flex items-center gap-2 border border-[#22c55e]/40 text-[#22c55e] px-4 py-3 text-sm">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{t.faq.formSuccess}</span>
-                </div>
+                <p className="mt-6 text-[15px] text-ink">{t.faq.formSuccess}</p>
               ) : (
-                <form onSubmit={handleSubscribe} className="mt-5 flex flex-col sm:flex-row max-w-lg">
+                <form onSubmit={handleSubscribe} className="mt-6 flex flex-col sm:flex-row gap-3 max-w-lg">
                   <input
                     type="email"
                     required
                     placeholder={t.faq.formPlaceholder}
                     value={subscribeEmail}
                     onChange={(e) => setSubscribeEmail(e.target.value)}
-                    className="flex-1 min-w-0 px-4 py-3 bg-paper border border-ink sm:border-r-0 text-ink text-sm placeholder:text-ink-3 focus:outline-none focus:border-accent rounded-none"
+                    className="flex-1 min-w-0 px-5 py-3 rounded-full bg-[#18181a] text-ink text-[15px] placeholder:text-ink-3 border border-transparent focus:outline-none focus:border-[#4a4a4e]"
                   />
-                  <button type="submit" className="btn-primary mt-2 sm:mt-0 px-5 py-3 text-sm font-medium whitespace-nowrap shrink-0">
-                    <Send className="w-4 h-4" />
-                    <span>{t.faq.formBtn}</span>
+                  <button type="submit" className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap shrink-0">
+                    {t.faq.formBtn}
                   </button>
                 </form>
               )}
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
       {/* 9. FOOTER */}
-      <footer className="bg-paper">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-start text-sm">
-          <div>
-            <div className="font-display font-bold text-ink">Alcoholi<span className="text-accent">Car</span></div>
-            <div className="mt-1 text-xs text-ink-3">{t.footer.tagline}</div>
+      <footer className="border-t border-white/[0.08]">
+        <div className={`${WRAP} py-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6 text-[13px]`}>
+          <div className="font-display font-semibold text-[15px] text-ink">
+            Alcoholi<span className="text-accent">Car</span>
           </div>
-
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-ink-2">
-            <a href="#problem" className="hover:text-ink transition-colors">{t.nav.problem}</a>
-            <a href="#how-it-works" className="hover:text-ink transition-colors">{t.nav.howItWorks}</a>
-            <a href="#simulator" className="hover:text-ink transition-colors">{t.nav.simulator}</a>
-            <a href="#team" className="hover:text-ink transition-colors">{t.nav.team}</a>
+          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-ink-3">
+            <a href="#problem" className="hover:text-ink-2 transition-colors duration-300">{t.nav.problem}</a>
+            <a href="#how-it-works" className="hover:text-ink-2 transition-colors duration-300">{t.nav.howItWorks}</a>
+            <a href="#simulator" className="hover:text-ink-2 transition-colors duration-300">{t.nav.simulator}</a>
+            <a href="#team" className="hover:text-ink-2 transition-colors duration-300">{t.nav.team}</a>
           </nav>
-
-          <div className="md:text-right text-xs text-ink-3">
+          <div className="text-ink-3">
             © {new Date().getFullYear()} {t.footer.copyright}
           </div>
         </div>
