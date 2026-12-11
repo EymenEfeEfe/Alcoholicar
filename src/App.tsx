@@ -11,7 +11,6 @@ import CarSimulator3D from './components/CarSimulator3D.tsx';
 import CockpitBlueprint from './components/CockpitBlueprint.tsx';
 import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
-import HeroDeviceSketch, { CALLOUTS } from './components/HeroDeviceSketch.tsx';
 import { AnatomyScene, ScrollText, ZoomImage } from './components/ScrollMotion.tsx';
 import { motion, useInView, useReducedMotion, animate } from 'motion/react';
 import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
@@ -561,6 +560,12 @@ export default function App() {
     }
   };
 
+  // Hero readout: rises with the test progress, then holds the measured value.
+  const heroValue = isTesting
+    ? bacValue * (testProgress / 100)
+    : simStatus === 'passed' || simStatus === 'locked' ? bacValue : 0;
+  const heroAlarm = simStatus === 'locked' || simStatus === 'cheat_blocked';
+
   const stateText = (on: boolean) => (on ? 'text-accent' : 'text-ink');
   const isAlarm = simStatus === 'locked' || simStatus === 'cheat_blocked';
 
@@ -652,48 +657,106 @@ export default function App() {
         )}
       </header>
 
-      {/* 2. HERO: the whole first screen, headline above the drawing */}
-      <section className="relative flex flex-col lg:h-[max(640px,calc(100svh-52px))]">
-        <div className={`${WRAP} w-full pt-12 sm:pt-16 lg:pt-12 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-12`}>
-          <LoadIn>
-            <div className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.015em] text-ink-2">{t.hero.badgeStatus}</div>
-            <h1 className="mt-3 font-display font-semibold text-[clamp(2.5rem,min(5.2vw,9svh),5rem)] leading-[1.02] tracking-[-0.035em] text-ink max-w-[22ch]">
-              {t.hero.titleLine1} {t.hero.titleLine2}
-            </h1>
-          </LoadIn>
-          <LoadIn delay={0.5} className="flex flex-wrap items-center gap-x-7 gap-y-4 shrink-0 lg:pb-2">
-            <button
-              type="button"
-              onClick={() => setShow3dSim(true)}
-              className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
-            >
-              {t.simulator.experience3dBtn}
-            </button>
-            <a href="#simulator" className="text-[15px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap">
-              {t.hero.trySimBtn}
-            </a>
-          </LoadIn>
-        </div>
+      {/* 2. HERO: the measurement itself, live. No drawing of hardware that does not exist yet. */}
+      <section className="relative flex flex-col lg:min-h-[max(640px,calc(100svh-52px))]">
+        <div className={`${WRAP} w-full flex-1 flex flex-col pt-12 sm:pt-16 lg:pt-12 pb-16 lg:pb-12`}>
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-12">
+            <LoadIn>
+              <div className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.015em] text-ink-2">{t.hero.badgeStatus}</div>
+              <h1 className="mt-3 font-display font-semibold text-[clamp(2.5rem,min(5.2vw,9svh),5rem)] leading-[1.02] tracking-[-0.035em] text-ink max-w-[22ch]">
+                {t.hero.titleLine1} {t.hero.titleLine2}
+              </h1>
+            </LoadIn>
+            <LoadIn delay={0.4} className="shrink-0 lg:pb-2">
+              <button
+                type="button"
+                onClick={() => setShow3dSim(true)}
+                className="btn-secondary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
+              >
+                {t.simulator.experience3dBtn}
+              </button>
+            </LoadIn>
+          </div>
 
-        <div className="hidden lg:flex flex-1 min-h-0 px-8 py-6">
-          <HeroDeviceSketch lang={lang} variant="full" className="w-full h-full" />
-        </div>
-        <div className="lg:hidden mt-12 px-4 sm:px-8 max-w-xl mx-auto w-full">
-          <HeroDeviceSketch lang={lang} variant="compact" className="w-full h-auto" />
-          <ol className="mt-8 px-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-            {CALLOUTS.map((c, i) => (
-              <li key={c.id} className="grid grid-cols-[1.5rem_1fr] items-baseline">
-                <span className="font-display text-[15px] font-medium text-ink-2 tabular-nums">{i + 1}</span>
-                <span>
-                  <span className="font-display text-[17px] font-medium text-ink">{c.label}</span>
-                  <span className="block text-[14px] text-ink-2">{c.sub[lang]}</span>
+          <LoadIn delay={0.2} className="mt-16 lg:mt-auto lg:pt-10 grid lg:grid-cols-12 gap-8">
+            <div className="lg:col-start-5 lg:col-span-8" aria-live="polite">
+              <div className="text-[13px] text-ink-2">{t.simulator.currentBac}</div>
+              <div className="mt-1 flex items-baseline gap-3 sm:gap-4">
+                <span
+                  className={`font-display font-semibold tabular-nums leading-[0.86] tracking-[-0.055em] text-[clamp(6rem,min(17vw,25svh),15rem)] transition-colors duration-500 ${
+                    heroAlarm ? 'text-accent' : 'text-ink'
+                  }`}
+                >
+                  {heroValue.toFixed(2)}
                 </span>
-              </li>
-            ))}
-          </ol>
-        </div>
+                <span className="font-display text-[clamp(1rem,1.6vw,1.5rem)] font-medium text-ink-2">% BAC</span>
+              </div>
 
-        <div className="h-10 lg:h-8" />
+              {/* Scale from 0 to 0.25 with the 0.05 cutoff marked */}
+              <div className="mt-6 relative h-[2px] bg-[#2c2c2e]" aria-hidden="true">
+                <div className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${Math.min(heroValue, 0.05) / 0.25 * 100}%` }} />
+                {heroValue > 0.05 && (
+                  <div className="absolute inset-y-0 bg-accent" style={{ left: '20%', width: `${(Math.min(heroValue, 0.25) - 0.05) / 0.25 * 100}%` }} />
+                )}
+                <div className="absolute -top-2 h-[18px] w-px bg-ink-2" style={{ left: '20%' }} />
+              </div>
+              <div className="mt-3 relative h-4 text-[12px] text-ink-2">
+                <span className="absolute left-0">{t.simulator.soberLabel}</span>
+                <span className="absolute pl-1.5 sm:pl-0 sm:-translate-x-1/2 whitespace-nowrap" style={{ left: '20%' }}>{t.simulator.limitLabel}</span>
+                <span className="absolute right-0">{t.simulator.dangerousLabel}</span>
+              </div>
+
+              <p className={`mt-6 text-[17px] font-medium transition-colors duration-500 ${heroAlarm ? 'text-accent' : 'text-ink'}`}>
+                {simStatus === 'passed' && t.simulator.statusPassedTitle}
+                {simStatus === 'locked' && t.simulator.statusLockedTitle}
+                {simStatus === 'cheat_blocked' && t.simulator.statusCheatTitle}
+                {simStatus === 'testing' && t.simulator.statusTestingTitle}
+                {simStatus === 'idle' && t.simulator.statusIdleTitle}
+              </p>
+              {micNotice && <p className="mt-2 text-[13px] text-ink-2">{micNotice}</p>}
+
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-4">
+                <div className="flex p-1 rounded-full bg-[#18181a]" role="group" aria-label={t.simulator.selectScenario}>
+                  {([
+                    { id: 'sober', bac: 0.0 },
+                    { id: 'impaired', bac: 0.08 }
+                  ] as const).map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-pressed={selectedPreset === s.id}
+                      onClick={() => handleSelectPreset(s.id, s.bac)}
+                      className={`px-4 py-2 rounded-full text-[13px] font-medium tabular-nums transition-colors duration-300 ${
+                        selectedPreset === s.id ? 'bg-[#2c2c2e] text-ink' : 'text-ink-2 hover:text-ink'
+                      }`}
+                    >
+                      {s.bac.toFixed(2)}%
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={runSimulationTest}
+                  disabled={isTesting}
+                  className={`px-6 py-3 rounded-full text-[15px] font-medium whitespace-nowrap transition-colors duration-300 ${
+                    isTesting ? 'bg-[#18181a] text-ink-2 cursor-not-allowed' : 'bg-ink text-black hover:bg-white'
+                  }`}
+                >
+                  {isTesting ? t.simulator.analyzingBtn : t.simulator.breatheBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={startMicBlowTest}
+                  className="text-[15px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap"
+                >
+                  {isMicListening
+                    ? lang === 'tr' ? 'Dinleniyor...' : lang === 'de' ? 'Hört zu...' : 'Listening...'
+                    : lang === 'tr' ? 'Mikrofona üfle' : lang === 'de' ? 'Ins Mikrofon pusten' : 'Blow into your microphone'}
+                </button>
+              </div>
+            </div>
+          </LoadIn>
+        </div>
       </section>
 
       {/* 2a. STATEMENT: the subtitle, lighting up word by word */}
@@ -749,7 +812,7 @@ export default function App() {
         </div>
       </section>
 
-      {/* 4. HOW IT WORKS: the drawing stays pinned while the steps pass */}
+      {/* 4. HOW IT WORKS: one readout stays pinned while the steps pass */}
       <section id="how-it-works" className="scroll-mt-[52px]">
         <div className={`${WRAP} pt-28 lg:pt-40`}>
           <Reveal className="max-w-3xl">
@@ -757,11 +820,13 @@ export default function App() {
             <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2 max-w-2xl">{t.howItWorks.desc}</p>
           </Reveal>
           <AnatomyScene
-            lang={lang}
             steps={[
-              { title: stripIndex(t.howItWorks.step1Title), desc: t.howItWorks.step1Desc, note: t.howItWorks.step1Tag },
-              { title: stripIndex(t.howItWorks.step2Title), desc: t.howItWorks.step2Desc, note: t.howItWorks.step2Tag },
-              { title: stripIndex(t.howItWorks.step3Title), desc: t.howItWorks.step3Desc, note: t.howItWorks.step3Tag }
+              { title: stripIndex(t.howItWorks.step1Title), desc: t.howItWorks.step1Desc, note: t.howItWorks.step1Tag,
+                readout: { from: 22.0, value: 34.2, decimals: 1, unit: '°C', sep: lang === 'de' ? ',' : '.', caption: t.simulator.antiCheatPass } },
+              { title: stripIndex(t.howItWorks.step2Title), desc: t.howItWorks.step2Desc, note: t.howItWorks.step2Tag,
+                readout: { from: 0, value: 0.08, decimals: 3, unit: '% BAC', sep: lang === 'de' ? ',' : '.', caption: t.simulator.currentBac } },
+              { title: stripIndex(t.howItWorks.step3Title), desc: t.howItWorks.step3Desc, note: t.howItWorks.step3Tag,
+                readout: { from: 12.6, value: 0, decimals: 1, unit: 'V', sep: lang === 'de' ? ',' : '.', alarm: true, caption: `${t.simulator.relayBus}: ${t.simulator.starterLocked}` } }
             ]}
           />
         </div>
