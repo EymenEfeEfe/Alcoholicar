@@ -7,10 +7,10 @@
   --color-ink-2: #86868b;
   --color-ink-3: #86868b;
   --color-rule: #262628;
-  --color-accent: #c0304a;
+  --color-accent: #d63a33;
   --color-panel: #0c0c0d;
   --color-panel-2: #18181a;
-  --color-panel-accent: #8f1d2f;
+  --color-panel-accent: #b71c1c;
   --color-ok: #f5f5f7;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
@@ -100,7 +100,7 @@
   border-radius: 999px;
   transition: background-color 0.3s ease;
 }
-.tactile-btn-accent:hover:not(:disabled) { background-color: #a3243a; }
+.tactile-btn-accent:hover:not(:disabled) { background-color: #c62828; }
 .tactile-btn-metal {
   background-color: var(--color-panel-2);
   border: 1px solid #2c2c2f;

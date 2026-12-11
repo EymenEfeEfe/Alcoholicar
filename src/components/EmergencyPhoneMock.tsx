@@ -81,7 +81,7 @@ export default function EmergencyPhoneMock({
             <div className="flex items-center gap-2.5">
               <div>
                 <div className="text-white font-semibold text-xs">{copy.contactName}</div>
-                <div className="text-[11px] text-[#c0304a]">{copy.smsTag}</div>
+                <div className="text-[11px] text-[#d63a33]">{copy.smsTag}</div>
               </div>
             </div>
             <span className="text-[#f5f5f7] text-[11px] font-semibold">
@@ -135,7 +135,7 @@ export default function EmergencyPhoneMock({
           <svg className="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 300 200">
             <path d="M 0 40 L 300 40 M 0 100 L 300 100 M 0 160 L 300 160" stroke="#3f3f46" strokeWidth="1" />
             <path d="M 60 0 L 60 200 M 150 0 L 150 200 M 240 0 L 240 200" stroke="#3f3f46" strokeWidth="1" />
-            <path d="M 20 190 Q 150 100, 280 20" stroke="#c0304a" strokeWidth="2" strokeDasharray="5 4" fill="none" />
+            <path d="M 20 190 Q 150 100, 280 20" stroke="#d63a33" strokeWidth="2" strokeDasharray="5 4" fill="none" />
           </svg>
 
           <div className="relative z-10 flex items-center justify-between text-[11px]">
@@ -147,7 +147,7 @@ export default function EmergencyPhoneMock({
 
           <div className="relative z-10 my-auto flex flex-col items-center">
             <div className="relative flex items-center justify-center">
-              <div className="w-3.5 h-3.5 rounded-full bg-[#c0304a]" />
+              <div className="w-3.5 h-3.5 rounded-full bg-[#d63a33]" />
             </div>
             {rideStatus === 'dispatched' && (
               <div className="mt-2 text-[#f5f5f7] text-[11px] font-medium">
@@ -158,7 +158,7 @@ export default function EmergencyPhoneMock({
 
           <div className="relative z-10 pt-2.5 border-t border-white/[0.08] text-xs text-zinc-200 flex items-center justify-between">
             <span className="truncate">{copy.mapLocation}</span>
-            <span className="text-[#c0304a] font-semibold shrink-0">{copy.lockedBadge}</span>
+            <span className="text-[#d63a33] font-semibold shrink-0">{copy.lockedBadge}</span>
           </div>
         </div>
 
