@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Footprints } from 'lucide-react';
 import { Language } from '../locales.ts';
+import Segmented from './Segmented.tsx';
 
 interface ReflexBrakingGameProps {
   lang: Language;
@@ -159,27 +160,19 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
 
         <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
           <span className="text-[13px] text-[#6e6e73]">{copy.selectBac}</span>
-          <div className="flex items-center gap-1 bg-[#161617] p-1 rounded-full">
-            {[0.00, 0.05, 0.08, 0.14].map((val) => (
-              <button
-                key={val}
-                type="button"
-                onClick={() => {
-                  setTestBac(val);
-                  if (gameState === 'result') setGameState('idle');
-                }}
-                className={`px-3 py-1.5 rounded-full text-[13px] font-medium tabular-nums transition-colors duration-300 ${
-                  Math.abs(testBac - val) < 0.005
-                    ? val >= 0.05
-                      ? 'bg-[#2c2c2e] text-[#c0304a]'
-                      : 'bg-[#2c2c2e] text-[#f5f5f7]'
-                    : 'text-[#6e6e73] hover:text-[#a1a1a6]'
-                }`}
-              >
-                {val.toFixed(2)}%
-              </button>
-            ))}
-          </div>
+          <Segmented
+            ariaLabel={copy.selectBac}
+            value={testBac.toFixed(2)}
+            onChange={(v: string) => {
+              setTestBac(parseFloat(v));
+              if (gameState === 'result') setGameState('idle');
+            }}
+            options={[0.0, 0.05, 0.08, 0.14].map((val) => ({
+              value: val.toFixed(2),
+              label: `${val.toFixed(2)}%`,
+              activeClassName: val >= 0.05 ? 'text-accent' : 'text-ink',
+            }))}
+          />
         </div>
       </div>
 

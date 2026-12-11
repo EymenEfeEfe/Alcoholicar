@@ -12,6 +12,8 @@ import CockpitBlueprint from './components/CockpitBlueprint.tsx';
 import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
 import { AnatomyScene, ScrollText, ZoomImage } from './components/ScrollMotion.tsx';
+import Segmented from './components/Segmented.tsx';
+import PointerGlow from './components/PointerGlow.tsx';
 import { motion, useInView, useReducedMotion, animate } from 'motion/react';
 import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
 import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
@@ -571,6 +573,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col font-sans">
+      <PointerGlow />
 
       {/* 1. TOP BAR */}
       <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-white/[0.1]">
@@ -588,19 +591,13 @@ export default function App() {
               <a href="#team" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.team}</a>
             </nav>
 
-            <div className="flex items-center gap-3 text-[12px] font-medium">
-              {(['en', 'tr', 'de'] as Language[]).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => setLang(l)}
-                  aria-pressed={lang === l}
-                  className={`uppercase transition-colors duration-300 ${lang === l ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              size="sm"
+              ariaLabel="Language"
+              value={lang}
+              onChange={(l: Language) => setLang(l)}
+              options={(['en', 'tr', 'de'] as Language[]).map((l) => ({ value: l, label: <span className="uppercase">{l}</span> }))}
+            />
 
             <a
               href="#simulator"
@@ -716,24 +713,15 @@ export default function App() {
               {micNotice && <p className="mt-2 text-[13px] text-ink-2">{micNotice}</p>}
 
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-4">
-                <div className="flex p-1 rounded-full bg-[#18181a]" role="group" aria-label={t.simulator.selectScenario}>
-                  {([
-                    { id: 'sober', bac: 0.0 },
-                    { id: 'impaired', bac: 0.08 }
-                  ] as const).map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      aria-pressed={selectedPreset === s.id}
-                      onClick={() => handleSelectPreset(s.id, s.bac)}
-                      className={`px-4 py-2 rounded-full text-[13px] font-medium tabular-nums transition-colors duration-300 ${
-                        selectedPreset === s.id ? 'bg-[#2c2c2e] text-ink' : 'text-ink-2 hover:text-ink'
-                      }`}
-                    >
-                      {s.bac.toFixed(2)}%
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  ariaLabel={t.simulator.selectScenario}
+                  value={selectedPreset}
+                  onChange={(id: 'sober' | 'impaired') => handleSelectPreset(id, id === 'sober' ? 0 : 0.08)}
+                  options={[
+                    { value: 'sober', label: '0.00%' },
+                    { value: 'impaired', label: '0.08%' }
+                  ]}
+                />
                 <button
                   type="button"
                   onClick={runSimulationTest}
@@ -864,23 +852,14 @@ export default function App() {
                     : lang === 'tr' ? 'Sistem Bağlantı ve Akış Şeması' : lang === 'de' ? 'System-Schaltplan' : 'System Wiring Schematic'}
                 </SectionTitle>
               </Reveal>
-              <div className="flex items-center gap-6 text-[15px]" role="tablist">
-                {([
-                  { mode: 'photo', label: lang === 'tr' ? 'Kokpit Görünümü' : lang === 'de' ? 'Cockpit-Foto' : 'Cockpit View' },
-                  { mode: 'blueprint', label: lang === 'tr' ? 'Devre Şeması' : lang === 'de' ? 'Schaltplan' : 'Wiring Schematic' }
-                ] as const).map((tab) => (
-                  <button
-                    key={tab.mode}
-                    type="button"
-                    role="tab"
-                    aria-selected={heroViewMode === tab.mode}
-                    onClick={() => setHeroViewMode(tab.mode)}
-                    className={`pb-1 border-b transition-colors duration-300 ${heroViewMode === tab.mode ? 'text-ink border-ink' : 'text-ink-2 border-transparent hover:text-ink'}`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                value={heroViewMode}
+                onChange={(m: 'photo' | 'blueprint') => setHeroViewMode(m)}
+                options={[
+                  { value: 'photo', label: lang === 'tr' ? 'Kokpit Görünümü' : lang === 'de' ? 'Cockpit-Foto' : 'Cockpit View' },
+                  { value: 'blueprint', label: lang === 'tr' ? 'Devre Şeması' : lang === 'de' ? 'Schaltplan' : 'Wiring Schematic' }
+                ]}
+              />
             </div>
 
             <div className="mt-12 lg:mt-16">
@@ -1043,28 +1022,22 @@ export default function App() {
 
                   <div>
                     <div className="text-[13px] font-medium text-ink">{t.simulator.intakeGateTitle}</div>
-                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-1 p-1 rounded-[14px] bg-[#18181a] text-[13px]">
-                      {([
-                        { mode: 'valid_breath', label: t.simulator.validBreathBtn },
-                        { mode: 'cheat_balloon', label: t.simulator.cheatBalloonBtn }
-                      ] as const).map((opt) => (
-                        <button
-                          key={opt.mode}
-                          type="button"
-                          aria-pressed={intakeMode === opt.mode}
-                          onClick={() => {
-                            setIntakeMode(opt.mode);
-                            setSimStatus('idle');
-                            synth.playTick();
-                          }}
-                          className={`px-3 py-2 rounded-[10px] text-left transition-colors duration-300 ${
-                            intakeMode === opt.mode ? 'bg-[#2c2c2e] text-ink' : 'text-ink-3 hover:text-ink-2'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
+                    <Segmented
+                      fill
+                      shape="rounded"
+                      className="mt-3"
+                      ariaLabel={t.simulator.intakeGateTitle}
+                      value={intakeMode}
+                      onChange={(m: 'valid_breath' | 'cheat_balloon') => {
+                        setIntakeMode(m);
+                        setSimStatus('idle');
+                        synth.playTick();
+                      }}
+                      options={[
+                        { value: 'valid_breath', label: t.simulator.validBreathBtn },
+                        { value: 'cheat_balloon', label: t.simulator.cheatBalloonBtn }
+                      ]}
+                    />
                   </div>
 
                   <div>
@@ -1268,24 +1241,16 @@ export default function App() {
                     <span className="block mb-2 text-ink-3">
                       {lang === 'tr' ? 'Dağılım (r)' : lang === 'de' ? 'Faktor (r)' : 'Factor (r)'}
                     </span>
-                    <div className="flex h-8 p-0.5 rounded-full bg-[#18181a]">
-                      {([
-                        { g: 'male', label: lang === 'tr' ? 'E·0.68' : 'M·0.68', title: 'r = 0.68' },
-                        { g: 'female', label: lang === 'tr' ? 'K·0.55' : lang === 'de' ? 'W·0.55' : 'F·0.55', title: 'r = 0.55' }
-                      ] as const).map((o) => (
-                        <button
-                          key={o.g}
-                          type="button"
-                          title={o.title}
-                          onClick={() => setUserGender(o.g)}
-                          className={`flex-1 rounded-full text-[12px] font-medium tabular-nums transition-colors duration-300 ${
-                            userGender === o.g ? 'bg-[#2c2c2e] text-ink' : 'text-ink-3 hover:text-ink-2'
-                          }`}
-                        >
-                          {o.label}
-                        </button>
-                      ))}
-                    </div>
+                    <Segmented
+                      fill
+                      size="sm"
+                      value={userGender}
+                      onChange={(g: 'male' | 'female') => setUserGender(g)}
+                      options={[
+                        { value: 'male', label: lang === 'tr' ? 'E·0.68' : 'M·0.68', title: 'r = 0.68' },
+                        { value: 'female', label: lang === 'tr' ? 'K·0.55' : lang === 'de' ? 'W·0.55' : 'F·0.55', title: 'r = 0.55' }
+                      ]}
+                    />
                   </div>
                   <div className="col-span-2 sm:col-span-1">
                     <button
