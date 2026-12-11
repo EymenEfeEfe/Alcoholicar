@@ -355,7 +355,7 @@ export default function CarSimulator3D({
 
     ctx.font = '10px monospace';
     const phase = pullOverRef.current;
-    ctx.fillStyle = bypass ? '#ef4444' : unlocked ? '#10b981' : '#c0304a';
+    ctx.fillStyle = bypass ? '#ef4444' : unlocked ? '#10b981' : '#d63a33';
     ctx.fillText(
       bypass
         ? 'MODE: IMPAIRED BYPASS!'
@@ -426,8 +426,8 @@ export default function CarSimulator3D({
           // Moving: no sudden stop. Hazards on, ease onto the shoulder.
           if (physicsRef.current.speed > 1.5) setPullOverPhase('pulling');
           if (partsRef.current.sensorLedRing) {
-            (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).color.set('#c0304a');
-            (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).emissive.set('#c0304a');
+            (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).color.set('#d63a33');
+            (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).emissive.set('#d63a33');
           }
         }
       }
@@ -660,8 +660,8 @@ export default function CarSimulator3D({
 
     const ledRingGeo = new THREE.TorusGeometry(0.025, 0.007, 8, 16);
     const ledRingMat = new THREE.MeshStandardMaterial({
-      color: initialBac < 0.05 ? '#10b981' : '#c0304a',
-      emissive: initialBac < 0.05 ? '#059669' : '#c0304a',
+      color: initialBac < 0.05 ? '#10b981' : '#d63a33',
+      emissive: initialBac < 0.05 ? '#059669' : '#d63a33',
       emissiveIntensity: 1.5
     });
     const ledRing = new THREE.Mesh(ledRingGeo, ledRingMat);
@@ -686,7 +686,7 @@ export default function CarSimulator3D({
       wGroup.add(rim);
 
       const calGeo = new THREE.BoxGeometry(0.08, 0.16, 0.14);
-      const calMat = new THREE.MeshStandardMaterial({ color: '#c0304a', metalness: 0.5, roughness: 0.3 });
+      const calMat = new THREE.MeshStandardMaterial({ color: '#d63a33', metalness: 0.5, roughness: 0.3 });
       const caliper = new THREE.Mesh(calGeo, calMat);
       caliper.position.set(0, 0.12, 0);
       wGroup.add(caliper);
@@ -1026,7 +1026,7 @@ export default function CarSimulator3D({
       {/* 3D Top Header Bar */}
       <div className="h-14 border-b border-white/10 bg-[#111215] px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-sm bg-[#1c1e24] border border-white/10 flex items-center justify-center text-[#c0304a] font-display font-bold text-xs shrink-0">
+          <div className="w-8 h-8 rounded-sm bg-[#1c1e24] border border-white/10 flex items-center justify-center text-[#d63a33] font-display font-bold text-xs shrink-0">
             3D
           </div>
           <div className="min-w-0">
@@ -1034,10 +1034,10 @@ export default function CarSimulator3D({
               <span className="truncate">{t.simulator.sim3dModalTitle}</span>
               <span className={`hidden md:inline text-xs font-medium shrink-0 ${
                 isImpairedShaderActive
-                  ? 'text-[#d0425a]'
+                  ? 'text-[#e5484d]'
                   : isIgnitionUnlocked
                   ? 'text-[#69db7c]'
-                  : 'text-[#d0425a]'
+                  : 'text-[#e5484d]'
               }`}>
                 · {isImpairedShaderActive
                   ? localized3D.bypassStatusLong
@@ -1058,7 +1058,7 @@ export default function CarSimulator3D({
             onClick={() => setShowTouchPad(!showTouchPad)}
             className={`px-3 py-1.5 rounded-sm border text-xs font-medium flex items-center gap-1.5 transition-colors ${
               showTouchPad
-                ? 'bg-[#c0304a]/15 border-[#c0304a] text-[#d0425a]'
+                ? 'bg-[#d63a33]/15 border-[#d63a33] text-[#e5484d]'
                 : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:text-white'
             }`}
             title={localized3D.touchLabel}
@@ -1073,7 +1073,7 @@ export default function CarSimulator3D({
             className="p-2 rounded-sm bg-[#1c1e24] border border-white/10 text-zinc-300 hover:text-white text-xs"
             title={soundEnabled ? 'Audio On' : 'Audio Muted'}
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-[#c0304a]" /> : <VolumeX className="w-4 h-4" />}
+            {soundEnabled ? <Volume2 className="w-4 h-4 text-[#d63a33]" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
           <button
@@ -1084,7 +1084,7 @@ export default function CarSimulator3D({
             }}
             className="px-3 py-1.5 rounded-sm bg-[#1c1e24] border border-white/10 hover:border-white/25 text-zinc-200 text-xs font-medium flex items-center gap-1.5"
           >
-            <Camera className="w-3.5 h-3.5 text-[#c0304a]" />
+            <Camera className="w-3.5 h-3.5 text-[#d63a33]" />
             <span className="hidden sm:inline">
               {cameraMode === 'chase' ? t.simulator.sim3dCockpit : t.simulator.sim3dChase}
             </span>
@@ -1123,12 +1123,12 @@ export default function CarSimulator3D({
             <div
               className="pointer-events-none absolute inset-0 mix-blend-screen opacity-40"
               style={{
-                boxShadow: 'inset 10px 0 36px rgba(192, 48, 74, 0.55), inset -10px 0 36px rgba(143, 29, 47, 0.5)'
+                boxShadow: 'inset 10px 0 36px rgba(214, 58, 51, 0.55), inset -10px 0 36px rgba(183, 28, 28, 0.5)'
               }}
             />
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-sm bg-[#111215]/95 border border-[#c0304a] text-[#d0425a] text-xs font-medium flex items-center gap-3 max-w-xl w-[92%] sm:w-auto justify-between">
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-sm bg-[#111215]/95 border border-[#d63a33] text-[#e5484d] text-xs font-medium flex items-center gap-3 max-w-xl w-[92%] sm:w-auto justify-between">
               <span className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-[#c0304a] shrink-0" />
+                <Eye className="w-4 h-4 text-[#d63a33] shrink-0" />
                 <span>{localized3D.shaderBanner}</span>
               </span>
               <button
@@ -1147,7 +1147,7 @@ export default function CarSimulator3D({
         <div className="absolute top-4 left-4 p-3.5 rounded-sm bg-[#111215]/90 border border-white/10 text-xs space-y-2 pointer-events-none max-w-[235px] sm:max-w-xs">
           <div className="flex items-center justify-between border-b border-white/10 pb-1.5 text-[11px] text-zinc-400">
             <span>{localized3D.hudTitle}</span>
-            <span className={isImpairedShaderActive ? 'text-[#c0304a] font-semibold' : isIgnitionUnlocked ? 'text-[#22c55e] font-semibold' : 'text-[#c0304a] font-semibold'}>
+            <span className={isImpairedShaderActive ? 'text-[#d63a33] font-semibold' : isIgnitionUnlocked ? 'text-[#22c55e] font-semibold' : 'text-[#d63a33] font-semibold'}>
               {isImpairedShaderActive ? localized3D.bypassStatus : isIgnitionUnlocked ? localized3D.starterOpen : localized3D.starterLocked}
             </span>
           </div>
@@ -1161,7 +1161,7 @@ export default function CarSimulator3D({
 
           <div className="flex items-center justify-between text-zinc-300 text-xs">
             <span>BAC</span>
-            <span className={`font-semibold tabular-nums ${currentBac >= 0.05 ? 'text-[#c0304a]' : 'text-[#22c55e]'}`}>
+            <span className={`font-semibold tabular-nums ${currentBac >= 0.05 ? 'text-[#d63a33]' : 'text-[#22c55e]'}`}>
               {currentBac.toFixed(3)}%
             </span>
           </div>
@@ -1173,8 +1173,8 @@ export default function CarSimulator3D({
 
         {/* Lockout Warning Banner + Awareness Bypass Button */}
         {!isIgnitionUnlocked && !drunkBypass && (
-          <div className="absolute top-4 right-4 max-w-xs sm:max-w-sm p-4 rounded-sm bg-[#111215]/95 border border-[#c0304a]/80 text-xs space-y-2.5">
-            <div className="flex items-center gap-2 text-[#c0304a] font-semibold text-xs">
+          <div className="absolute top-4 right-4 max-w-xs sm:max-w-sm p-4 rounded-sm bg-[#111215]/95 border border-[#d63a33]/80 text-xs space-y-2.5">
+            <div className="flex items-center gap-2 text-[#d63a33] font-semibold text-xs">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>
                 {pullOver === 'pulling'
@@ -1205,10 +1205,10 @@ export default function CarSimulator3D({
         {/* Blowing Animation Modal */}
         {isBlowing && (
           <div className="absolute inset-0 bg-[#111215]/75 flex items-center justify-center pointer-events-none z-30">
-            <div className="p-6 rounded-sm bg-[#181a1f] border border-[#c0304a] text-center space-y-3 max-w-xs">
-              <Wind className="w-8 h-8 text-[#c0304a] mx-auto animate-spin" />
+            <div className="p-6 rounded-sm bg-[#181a1f] border border-[#d63a33] text-center space-y-3 max-w-xs">
+              <Wind className="w-8 h-8 text-[#d63a33] mx-auto animate-spin" />
               <div className="text-white font-semibold text-sm">{localized3D.analyzing}</div>
-              <div className="text-3xl font-display font-bold text-[#c0304a] tabular-nums">{blowCountdown} {localized3D.seconds}</div>
+              <div className="text-3xl font-display font-bold text-[#d63a33] tabular-nums">{blowCountdown} {localized3D.seconds}</div>
             </div>
           </div>
         )}
@@ -1330,7 +1330,7 @@ export default function CarSimulator3D({
               disabled={isBlowing}
               className={`px-3 py-1 rounded-sm border text-xs tabular-nums transition-colors ${
                 currentBac >= 0.05
-                  ? 'bg-[#c0304a]/20 text-[#d0425a] border-[#c0304a] font-semibold'
+                  ? 'bg-[#d63a33]/20 text-[#e5484d] border-[#d63a33] font-semibold'
                   : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >

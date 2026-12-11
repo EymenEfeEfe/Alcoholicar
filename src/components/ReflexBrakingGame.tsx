@@ -178,7 +178,7 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
 
       {/* Interactive Hazard Arena */}
       <div className={`rounded-[28px] border px-5 py-10 sm:p-12 text-center transition-colors duration-500 bg-[#161617] ${
-        gameState === 'hazard' ? 'border-[#c0304a]' : 'border-transparent'
+        gameState === 'hazard' ? 'border-[#d63a33]' : 'border-transparent'
       }`}>
         {gameState === 'idle' && (
           <div className="space-y-4">
@@ -207,11 +207,11 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
 
         {gameState === 'hazard' && (
           <div className="space-y-5">
-            <div className="flex flex-col items-center gap-2 text-[#c0304a]">
+            <div className="flex flex-col items-center gap-2 text-[#d63a33]">
               {hazardType === 'pedestrian' ? (
                 <Footprints className="w-10 h-10" />
               ) : (
-                <div className="w-9 h-9 rounded-full bg-[#c0304a] border-2 border-white" />
+                <div className="w-9 h-9 rounded-full bg-[#d63a33] border-2 border-white" />
               )}
               <div className="text-lg sm:text-[28px] font-display font-semibold tracking-[-0.02em] text-[#f5f5f7]">
                 {hazardType === 'pedestrian' ? copy.pedestrianAlert : copy.redlightAlert}
@@ -229,7 +229,7 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
 
         {gameState === 'early' && (
           <div className="space-y-4">
-            <div className="text-[#c0304a] font-semibold text-sm flex items-center justify-center gap-2">
+            <div className="text-[#d63a33] font-semibold text-sm flex items-center justify-center gap-2">
               <span>{copy.earlyTitle}</span>
             </div>
             <p className="text-xs sm:text-sm text-[#a1a1a6]">{copy.earlyDesc}</p>
@@ -252,13 +252,13 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
               </div>
               <div>
                 <div className="text-[13px] text-[#6e6e73]">{copy.penaltyLabel}</div>
-                <div className={`text-[28px] font-display font-semibold tracking-[-0.02em] mt-0.5 tabular-nums ${penaltyMs > 0 ? 'text-[#c0304a]' : 'text-[#f5f5f7]'}`}>
+                <div className={`text-[28px] font-display font-semibold tracking-[-0.02em] mt-0.5 tabular-nums ${penaltyMs > 0 ? 'text-[#d63a33]' : 'text-[#f5f5f7]'}`}>
                   +{penaltyMs} ms
                 </div>
               </div>
               <div>
                 <div className="text-[13px] text-[#6e6e73]">{copy.extraDistLabel}</div>
-                <div className={`text-[28px] font-display font-semibold tracking-[-0.02em] mt-0.5 tabular-nums ${extraAlcoholMeters > 0 ? 'text-[#c0304a]' : 'text-[#f5f5f7]'}`}>
+                <div className={`text-[28px] font-display font-semibold tracking-[-0.02em] mt-0.5 tabular-nums ${extraAlcoholMeters > 0 ? 'text-[#d63a33]' : 'text-[#f5f5f7]'}`}>
                   +{extraAlcoholMeters.toFixed(1)} m
                 </div>
               </div>
@@ -274,7 +274,7 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
               <div className="flex justify-between text-xs text-[#a1a1a6] tabular-nums">
                 <span>0.0 m</span>
                 <span>0.00% ({soberTotalMeters.toFixed(1)} m)</span>
-                {penaltyMs > 0 && <span className="text-[#c0304a] font-semibold">{testBac.toFixed(2)}% ({impairedTotalMeters.toFixed(1)} m)</span>}
+                {penaltyMs > 0 && <span className="text-[#d63a33] font-semibold">{testBac.toFixed(2)}% ({impairedTotalMeters.toFixed(1)} m)</span>}
               </div>
               <div className="h-1.5 w-full rounded-full bg-[#2c2c2e] overflow-hidden flex">
                 <div
@@ -283,7 +283,7 @@ export default function ReflexBrakingGame({ lang, currentBac, onSoundTrigger }: 
                 />
                 {extraAlcoholMeters > 0 && (
                   <div
-                    className="bg-[#c0304a] h-full"
+                    className="bg-[#d63a33] h-full"
                     style={{ width: `${Math.min(100, (extraAlcoholMeters / 80) * 100)}%` }}
                   />
                 )}
