@@ -3,20 +3,28 @@ import { motion, useInView, useReducedMotion } from 'motion/react';
 import type { Language } from '../locales.ts';
 
 /**
- * Line drawing of the AlcoholiCar breath module.
- * When it scrolls into view the parts settle into place one by one, then the
- * technical callouts draw in with thin leader lines, in a fixed order.
- * With prefers-reduced-motion the finished drawing is shown immediately.
+ * Patent-style drawing of the AlcoholiCar interlock: a handheld breath unit
+ * with mouthpiece, joined by a coiled cord to the relay box under the dash.
+ * Orthographic front views, a heavy outline / light detail line hierarchy and
+ * dashed hidden lines for the parts inside. No fills, shading or glow.
  *
- * variant="full"    callout labels beside the device (wide screens)
+ * When it scrolls into view the parts settle one by one, the cord draws, then
+ * the callouts appear in order. prefers-reduced-motion shows the finished drawing.
+ *
+ * variant="full"    callout labels beside the drawing (wide screens)
  * variant="compact" numbered markers only; the labels are listed below it
  */
 
 const INK = '#f5f5f7';
-const MUTED = '#6e6e73';
+const DETAIL = '#8e8e93';
+const HIDDEN = '#6e6e73';
 const LEADER = '#58585c';
 const ACCENT = '#f26b1d';
 const EASE = [0.25, 0.1, 0.25, 1] as const;
+
+const OUTLINE = 1.6;
+const THIN = 1;
+const DASH = '4 4';
 
 export type Callout = { id: string; label: string; sub: Record<Language, string> };
 
@@ -28,24 +36,42 @@ export const CALLOUTS: Callout[] = [
   { id: 'lte', label: 'LTE Cat-M1', sub: { en: 'Emergency SMS', tr: 'Acil SMS', de: 'Notfall-SMS' } },
 ];
 
-// Anchor points on the drawing (viewBox units) and where each label sits.
 type Layout = { anchor: [number, number]; path: string; text: [number, number]; align: 'start' | 'end' | 'middle' };
 
 const FULL: Record<string, Layout> = {
-  esp: { anchor: [604, 230], path: 'M604,230 L676,110 L770,110', text: [782, 110], align: 'start' },
-  ssr: { anchor: [700, 206], path: 'M700,206 L770,206', text: [782, 206], align: 'start' },
-  cell: { anchor: [338, 255], path: 'M338,255 L300,200 L250,200', text: [238, 200], align: 'end' },
-  ntc: { anchor: [338, 325], path: 'M338,325 L300,400 L250,400', text: [238, 400], align: 'end' },
-  lte: { anchor: [786, 362], path: 'M786,362 L770,452', text: [782, 452], align: 'start' },
+  esp: { anchor: [699, 412], path: 'M699,412 L699,170 L890,170', text: [902, 170], align: 'start' },
+  ssr: { anchor: [776, 410], path: 'M776,410 L860,330 L890,330', text: [902, 330], align: 'start' },
+  cell: { anchor: [368, 360], path: 'M368,360 L300,360', text: [288, 360], align: 'end' },
+  ntc: { anchor: [385, 110], path: 'M385,110 L300,110', text: [288, 110], align: 'end' },
+  lte: { anchor: [800, 318], path: 'M800,318 L840,250 L890,250', text: [902, 250], align: 'start' },
 };
 
 const COMPACT: Record<string, Layout> = {
-  esp: { anchor: [604, 230], path: 'M604,230 L604,104', text: [604, 92], align: 'middle' },
-  ssr: { anchor: [700, 206], path: 'M700,206 L758,206', text: [776, 214], align: 'middle' },
-  cell: { anchor: [338, 255], path: 'M338,255 L268,255', text: [252, 263], align: 'middle' },
-  ntc: { anchor: [338, 325], path: 'M338,325 L268,325', text: [252, 333], align: 'middle' },
-  lte: { anchor: [786, 362], path: 'M786,362 L786,420', text: [786, 446], align: 'middle' },
+  esp: { anchor: [699, 412], path: 'M699,412 L699,344', text: [699, 330], align: 'middle' },
+  ssr: { anchor: [776, 410], path: 'M776,410 L776,500', text: [776, 526], align: 'middle' },
+  cell: { anchor: [368, 360], path: 'M368,360 L338,360', text: [320, 368], align: 'middle' },
+  ntc: { anchor: [385, 110], path: 'M385,110 L348,110', text: [332, 118], align: 'middle' },
+  lte: { anchor: [800, 318], path: 'M800,318 L800,288', text: [800, 274], align: 'middle' },
 };
+
+/** Coiled cord as a prolate trochoid: loops along a straight run, like a telephone cord. */
+function coilPath(x0: number, x1: number, y0: number, loops: number) {
+  const steps = loops * 24;
+  const span = x1 - x0;
+  const d = 9;
+  const b = 14;
+  let p = '';
+  for (let i = 0; i <= steps; i++) {
+    const th = (i / steps) * loops * Math.PI * 2;
+    const s = x0 + span * (i / steps);
+    const x = s - d * Math.sin(th);
+    const y = y0 - b * Math.cos(th);
+    p += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)} `;
+  }
+  return p.trim();
+}
+
+const COIL = coilPath(400, 600, 505, 9);
 
 export default function HeroDeviceSketch({
   className = '',
@@ -57,12 +83,11 @@ export default function HeroDeviceSketch({
   variant?: 'full' | 'compact';
 }) {
   const ref = useRef<SVGSVGElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.45 });
+  const inView = useInView(ref, { once: true, amount: 0.4 });
   const reduce = useReducedMotion();
   const show = reduce || inView;
 
-  // A part slides a few pixels up into its place.
-  const part = (delay: number, from = 14) => ({
+  const part = (delay: number, from = 12) => ({
     initial: reduce ? false : { opacity: 0, y: from },
     animate: show ? { opacity: 1, y: 0 } : undefined,
     transition: { duration: 0.7, delay, ease: EASE },
@@ -79,14 +104,8 @@ export default function HeroDeviceSketch({
   });
 
   const layout = variant === 'full' ? FULL : COMPACT;
-  const viewBox = variant === 'full' ? '60 50 900 470' : '220 60 680 400';
-
-  // Old drawing coordinates scaled 1.2x and shifted into the new canvas.
-  const front = 'M192,170 H448 Q470,170 470,192 V348 Q470,370 448,370 H192 Q170,370 170,348 V192 Q170,170 192,170 Z';
-  const top = 'M192,170 L252,130 H508 Q526,130 530,146 L470,186';
-  const side = 'M530,146 V306 Q530,322 514,334 L470,362';
-  const sw = 1.4 / 1.2;
-  const calloutStart = 1.1;
+  const viewBox = variant === 'full' ? '120 40 920 520' : '300 50 640 500';
+  const calloutStart = 1.3;
 
   return (
     <svg
@@ -94,64 +113,81 @@ export default function HeroDeviceSketch({
       viewBox={viewBox}
       className={className}
       role="img"
-      aria-label="AlcoholiCar breath module: ESP32-S3, 40A SSR, Pt-Cell, NTC + ΔP, LTE Cat-M1"
+      aria-label="AlcoholiCar interlock: handheld breath unit with mouthpiece, coiled cord and relay box. Parts: ESP32-S3, 40A SSR, Pt-Cell, NTC + ΔP, LTE Cat-M1"
     >
-      <defs>
-        <pattern id={`grill-${variant}`} width="8" height="8" patternUnits="userSpaceOnUse">
-          <circle cx="4" cy="4" r="1.5" fill={MUTED} />
-        </pattern>
-      </defs>
+      {/* ── Handheld breath unit ─────────────────────────────── */}
+      <motion.g {...part(0)}>
+        <rect x="330" y="150" width="140" height="290" rx="26" fill="#000" stroke={INK} strokeWidth={OUTLINE} />
+        {/* two-shell housing seam */}
+        <path d="M330,262 H470" stroke={DETAIL} strokeWidth={THIN} />
+        {/* push button */}
+        <circle cx="440" cy="296" r="11" fill="none" stroke={INK} strokeWidth={THIN} />
+        {/* strain relief */}
+        <rect x="390" y="440" width="20" height="22" rx="3" fill="#000" stroke={INK} strokeWidth={THIN} />
+      </motion.g>
 
-      <g transform="translate(80 -34) scale(1.2)">
-        {/* 1. Shell: top and side faces */}
-        <motion.g {...part(0)}>
-          <path d={`${top} Z`} fill="#161618" />
-          <path d="M470,186 L530,146 V306 Q530,322 514,334 L470,362 Z" fill="#0f0f10" />
-          <path d={top} fill="none" stroke={INK} strokeWidth={sw} strokeLinejoin="round" />
-          <path d={side} fill="none" stroke={INK} strokeWidth={sw} strokeLinejoin="round" />
-        </motion.g>
+      {/* mouthpiece with flared rim and collar */}
+      <motion.g {...part(0.12, 10)}>
+        <rect x="372" y="140" width="56" height="12" rx="4" fill="#000" stroke={INK} strokeWidth={THIN} />
+        <rect x="385" y="70" width="30" height="72" fill="#000" stroke={INK} strokeWidth={OUTLINE} />
+        <rect x="380" y="62" width="40" height="10" rx="3" fill="#000" stroke={INK} strokeWidth={OUTLINE} />
+      </motion.g>
 
-        {/* 2. Front face */}
-        <motion.g {...part(0.12)}>
-          <path d={front} fill="#121214" stroke={INK} strokeWidth={sw} strokeLinejoin="round" />
-          <path d="M182,178 H458" stroke={MUTED} strokeWidth={0.8} fill="none" />
-        </motion.g>
+      {/* display: the only accent in the drawing */}
+      <motion.g {...part(0.25, 8)}>
+        <rect x="352" y="186" width="96" height="52" rx="6" fill="#000" stroke={INK} strokeWidth={THIN} />
+        <text
+          x="400" y="221" textAnchor="middle" fill={ACCENT} fontSize="26" fontWeight="500"
+          style={{ fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums' }}
+        >
+          0.00
+        </text>
+      </motion.g>
 
-        {/* 3. Breath intake: sensor ring and grill */}
-        <motion.g {...part(0.3, 10)}>
-          <circle cx="265" cy="270" r="47" fill={`url(#grill-${variant})`} />
-          <circle cx="265" cy="270" r="58" fill="none" stroke={INK} strokeWidth={4.5} />
-          <circle cx="265" cy="270" r="47" fill="none" stroke={INK} strokeWidth={0.9} />
-        </motion.g>
+      {/* hidden lines: breath channel and fuel-cell sensor inside the housing */}
+      <motion.g {...fade(0.4, 0.6)} fill="none" stroke={HIDDEN} strokeWidth={THIN} strokeDasharray={DASH}>
+        <path d="M393,74 V180 M407,74 V180" />
+        <path d="M393,244 V328 M407,244 V328" />
+        <circle cx="400" cy="360" r="32" />
+        <circle cx="400" cy="360" r="20" />
+      </motion.g>
 
-        {/* 4. Display, the only accent on the device */}
-        <motion.g {...part(0.45, 10)}>
-          <rect x="345" y="212" width="100" height="52" rx="4" fill="#050505" stroke={INK} strokeWidth={sw} />
-          <text
-            x="395" y="246" textAnchor="middle" fill={ACCENT} fontSize="24" fontWeight="500"
-            style={{ fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums' }}
-          >
-            0.00
-          </text>
-        </motion.g>
+      {/* ── Coiled cord ──────────────────────────────────────── */}
+      <motion.path d="M400,462 V491" fill="none" stroke={INK} strokeWidth={THIN} {...draw(0.45, 0.4)} />
+      <motion.path d={COIL} fill="none" stroke={INK} strokeWidth={THIN} strokeLinejoin="round" {...draw(0.55, 0.8)} />
+      <motion.path d="M600,491 C640,491 660,515 660,492" fill="none" stroke={INK} strokeWidth={THIN} {...draw(1.0, 0.4)} />
 
-        {/* 5. Status LEDs: one active */}
-        <motion.g {...part(0.55, 8)}>
-          <circle cx="356" cy="300" r="4" fill={ACCENT} />
-          <circle cx="374" cy="300" r="4" fill="none" stroke={MUTED} />
-          <circle cx="392" cy="300" r="4" fill="none" stroke={MUTED} />
-        </motion.g>
+      {/* ── Relay box under the dash ─────────────────────────── */}
+      <motion.g {...part(0.6)}>
+        <rect x="626" y="405" width="14" height="40" rx="2" fill="#000" stroke={INK} strokeWidth={THIN} />
+        <rect x="830" y="405" width="14" height="40" rx="2" fill="#000" stroke={INK} strokeWidth={THIN} />
+        <circle cx="633" cy="425" r="3.5" fill="none" stroke={INK} strokeWidth={THIN} />
+        <circle cx="837" cy="425" r="3.5" fill="none" stroke={INK} strokeWidth={THIN} />
+        <rect x="640" y="370" width="190" height="110" rx="8" fill="#000" stroke={INK} strokeWidth={OUTLINE} />
+        {/* cable gland */}
+        <rect x="652" y="478" width="16" height="12" rx="2" fill="#000" stroke={INK} strokeWidth={THIN} />
+        {/* LTE antenna stub */}
+        <path d="M800,370 V324" stroke={INK} strokeWidth={OUTLINE} />
+        <rect x="795" y="314" width="10" height="10" rx="2" fill="#000" stroke={INK} strokeWidth={THIN} />
+      </motion.g>
 
-        {/* 6. USB-C port and cable */}
-        <motion.path d="M494,300 l12,-8 v14 l-12,8 Z" fill="none" stroke={INK} strokeWidth={sw} {...fade(0.62)} />
-        <motion.path
-          d="M506,302 C560,300 580,340 640,342"
-          fill="none" stroke={INK} strokeWidth={sw} strokeLinecap="round"
-          {...draw(0.62, 0.8)}
-        />
-      </g>
+      {/* hidden lines: board, ESP32-S3 + LTE modules, solid-state relay */}
+      <motion.g {...fade(0.8, 0.6)} fill="none" stroke={HIDDEN} strokeWidth={THIN} strokeDasharray={DASH}>
+        <rect x="654" y="384" width="162" height="82" rx="3" />
+        <rect x="668" y="396" width="62" height="32" />
+        <rect x="668" y="436" width="62" height="22" />
+        <rect x="748" y="394" width="56" height="64" />
+        <path d="M756,394 V458 M766,394 V458 M776,394 V458 M786,394 V458 M796,394 V458" />
+      </motion.g>
 
-      {/* Callouts, one after another */}
+      {/* harness to the starter line, ending in a ring terminal */}
+      <motion.path d="M812,480 V520 H904" fill="none" stroke={INK} strokeWidth={THIN} {...draw(0.95, 0.5)} />
+      <motion.g {...fade(1.2, 0.4)} fill="none" stroke={INK} strokeWidth={THIN}>
+        <circle cx="912" cy="520" r="8" />
+        <circle cx="912" cy="520" r="3" />
+      </motion.g>
+
+      {/* ── Callouts, one after another ──────────────────────── */}
       {CALLOUTS.map((c, i) => {
         const l = layout[c.id];
         const t0 = calloutStart + i * 0.3;
@@ -168,7 +204,7 @@ export default function HeroDeviceSketch({
                   {c.label}
                 </text>
                 <text
-                  x={l.text[0]} y={l.text[1] + 24} textAnchor={l.align} fill={MUTED} fontSize="12"
+                  x={l.text[0]} y={l.text[1] + 24} textAnchor={l.align} fill={HIDDEN} fontSize="12"
                   style={{ fontFamily: 'var(--font-sans)' }}
                 >
                   {c.sub[lang]}
