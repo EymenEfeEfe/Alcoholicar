@@ -326,7 +326,7 @@ export default function CarSimulator3D({
     ctx.fillText('ALCOHOLICAR INTERLOCK MK-1', 12, 24);
 
     ctx.font = '10px monospace';
-    ctx.fillStyle = bypass ? '#ef4444' : unlocked ? '#10b981' : '#f97316';
+    ctx.fillStyle = bypass ? '#ef4444' : unlocked ? '#10b981' : '#c0304a';
     ctx.fillText(
       bypass ? 'MODE: IMPAIRED BYPASS!' : unlocked ? 'STATUS: UNLOCKED' : 'STATUS: RELAY CUT OFF',
       12,
@@ -386,8 +386,8 @@ export default function CarSimulator3D({
         } else {
           playLockoutSound();
           if (partsRef.current.sensorLedRing) {
-            (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).color.set('#f97316');
-            (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).emissive.set('#ea580c');
+            (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).color.set('#c0304a');
+            (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).emissive.set('#c0304a');
           }
         }
       }
@@ -448,7 +448,7 @@ export default function CarSimulator3D({
     const hemiLight = new THREE.HemisphereLight('#60a5fa', '#18181b', 0.45);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight('#fff7ed', 1.2);
+    const dirLight = new THREE.DirectionalLight('#ffffff', 1.2);
     dirLight.position.set(30, 45, 20);
     dirLight.castShadow = !isSoftwareGl;
     if (dirLight.shadow) {
@@ -483,7 +483,7 @@ export default function CarSimulator3D({
 
     const dashGroup = new THREE.Group();
     const roadStripeGeo = new THREE.PlaneGeometry(0.3, 5);
-    const roadStripeMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
+    const roadStripeMat = new THREE.MeshBasicMaterial({ color: '#e5e5e5' });
     for (let z = -roadLength / 2; z < roadLength / 2; z += 10) {
       const dash = new THREE.Mesh(roadStripeGeo, roadStripeMat);
       dash.rotation.x = -Math.PI / 2;
@@ -618,8 +618,8 @@ export default function CarSimulator3D({
 
     const ledRingGeo = new THREE.TorusGeometry(0.025, 0.007, 8, 16);
     const ledRingMat = new THREE.MeshStandardMaterial({
-      color: initialBac < 0.05 ? '#10b981' : '#f97316',
-      emissive: initialBac < 0.05 ? '#059669' : '#ea580c',
+      color: initialBac < 0.05 ? '#10b981' : '#c0304a',
+      emissive: initialBac < 0.05 ? '#059669' : '#c0304a',
       emissiveIntensity: 1.5
     });
     const ledRing = new THREE.Mesh(ledRingGeo, ledRingMat);
@@ -644,7 +644,7 @@ export default function CarSimulator3D({
       wGroup.add(rim);
 
       const calGeo = new THREE.BoxGeometry(0.08, 0.16, 0.14);
-      const calMat = new THREE.MeshStandardMaterial({ color: '#ea580c', metalness: 0.5, roughness: 0.3 });
+      const calMat = new THREE.MeshStandardMaterial({ color: '#c0304a', metalness: 0.5, roughness: 0.3 });
       const caliper = new THREE.Mesh(calGeo, calMat);
       caliper.position.set(0, 0.12, 0);
       wGroup.add(caliper);
@@ -904,7 +904,7 @@ export default function CarSimulator3D({
       {/* 3D Top Header Bar */}
       <div className="h-14 border-b border-white/10 bg-[#111215] px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-sm bg-[#1c1e24] border border-white/10 flex items-center justify-center text-[#ea580c] font-display font-bold text-xs shrink-0">
+          <div className="w-8 h-8 rounded-sm bg-[#1c1e24] border border-white/10 flex items-center justify-center text-[#c0304a] font-display font-bold text-xs shrink-0">
             3D
           </div>
           <div className="min-w-0">
@@ -912,10 +912,10 @@ export default function CarSimulator3D({
               <span className="truncate">{t.simulator.sim3dModalTitle}</span>
               <span className={`hidden md:inline text-xs font-medium shrink-0 ${
                 isImpairedShaderActive
-                  ? 'text-[#fb923c]'
+                  ? 'text-[#d0425a]'
                   : isIgnitionUnlocked
                   ? 'text-[#69db7c]'
-                  : 'text-[#fb923c]'
+                  : 'text-[#d0425a]'
               }`}>
                 · {isImpairedShaderActive
                   ? 'Bypass & Algı Kaybı Aktif'
@@ -936,7 +936,7 @@ export default function CarSimulator3D({
             onClick={() => setShowTouchPad(!showTouchPad)}
             className={`px-3 py-1.5 rounded-sm border text-xs font-medium flex items-center gap-1.5 transition-colors ${
               showTouchPad
-                ? 'bg-[#ea580c]/15 border-[#ea580c] text-[#fb923c]'
+                ? 'bg-[#c0304a]/15 border-[#c0304a] text-[#d0425a]'
                 : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:text-white'
             }`}
             title={localized3D.touchLabel}
@@ -951,7 +951,7 @@ export default function CarSimulator3D({
             className="p-2 rounded-sm bg-[#1c1e24] border border-white/10 text-zinc-300 hover:text-white text-xs"
             title={soundEnabled ? 'Audio On' : 'Audio Muted'}
           >
-            {soundEnabled ? <Volume2 className="w-4 h-4 text-[#ea580c]" /> : <VolumeX className="w-4 h-4" />}
+            {soundEnabled ? <Volume2 className="w-4 h-4 text-[#c0304a]" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
           <button
@@ -962,7 +962,7 @@ export default function CarSimulator3D({
             }}
             className="px-3 py-1.5 rounded-sm bg-[#1c1e24] border border-white/10 hover:border-white/25 text-zinc-200 text-xs font-medium flex items-center gap-1.5"
           >
-            <Camera className="w-3.5 h-3.5 text-[#ea580c]" />
+            <Camera className="w-3.5 h-3.5 text-[#c0304a]" />
             <span className="hidden sm:inline">
               {cameraMode === 'chase' ? t.simulator.sim3dCockpit : t.simulator.sim3dChase}
             </span>
@@ -1001,12 +1001,12 @@ export default function CarSimulator3D({
             <div
               className="pointer-events-none absolute inset-0 mix-blend-screen opacity-40"
               style={{
-                boxShadow: 'inset 10px 0 36px rgba(232, 89, 12, 0.55), inset -10px 0 36px rgba(245, 158, 11, 0.5)'
+                boxShadow: 'inset 10px 0 36px rgba(192, 48, 74, 0.55), inset -10px 0 36px rgba(143, 29, 47, 0.5)'
               }}
             />
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-sm bg-[#111215]/95 border border-[#ea580c] text-[#fb923c] text-xs font-medium flex items-center gap-3 max-w-xl w-[92%] sm:w-auto justify-between">
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-sm bg-[#111215]/95 border border-[#c0304a] text-[#d0425a] text-xs font-medium flex items-center gap-3 max-w-xl w-[92%] sm:w-auto justify-between">
               <span className="flex items-center gap-2">
-                <Eye className="w-4 h-4 text-[#ea580c] shrink-0" />
+                <Eye className="w-4 h-4 text-[#c0304a] shrink-0" />
                 <span>{localized3D.shaderBanner}</span>
               </span>
               <button
@@ -1025,7 +1025,7 @@ export default function CarSimulator3D({
         <div className="absolute top-4 left-4 p-3.5 rounded-sm bg-[#111215]/90 border border-white/10 text-xs space-y-2 pointer-events-none max-w-[235px] sm:max-w-xs">
           <div className="flex items-center justify-between border-b border-white/10 pb-1.5 text-[11px] text-zinc-400">
             <span>Sürüş Verileri</span>
-            <span className={isImpairedShaderActive ? 'text-[#ea580c] font-semibold' : isIgnitionUnlocked ? 'text-[#22c55e] font-semibold' : 'text-[#ea580c] font-semibold'}>
+            <span className={isImpairedShaderActive ? 'text-[#c0304a] font-semibold' : isIgnitionUnlocked ? 'text-[#22c55e] font-semibold' : 'text-[#c0304a] font-semibold'}>
               {isImpairedShaderActive ? 'Bypass Aktif' : isIgnitionUnlocked ? 'Marş Açık' : 'Marş Kilitli'}
             </span>
           </div>
@@ -1039,7 +1039,7 @@ export default function CarSimulator3D({
 
           <div className="flex items-center justify-between text-zinc-300 text-xs">
             <span>BAC</span>
-            <span className={`font-semibold tabular-nums ${currentBac >= 0.05 ? 'text-[#ea580c]' : 'text-[#22c55e]'}`}>
+            <span className={`font-semibold tabular-nums ${currentBac >= 0.05 ? 'text-[#c0304a]' : 'text-[#22c55e]'}`}>
               {currentBac.toFixed(3)}%
             </span>
           </div>
@@ -1051,8 +1051,8 @@ export default function CarSimulator3D({
 
         {/* Lockout Warning Banner + Awareness Bypass Button */}
         {!isIgnitionUnlocked && !drunkBypass && (
-          <div className="absolute top-4 right-4 max-w-xs sm:max-w-sm p-4 rounded-sm bg-[#111215]/95 border border-[#ea580c]/80 text-xs space-y-2.5">
-            <div className="flex items-center gap-2 text-[#ea580c] font-semibold text-xs">
+          <div className="absolute top-4 right-4 max-w-xs sm:max-w-sm p-4 rounded-sm bg-[#111215]/95 border border-[#c0304a]/80 text-xs space-y-2.5">
+            <div className="flex items-center gap-2 text-[#c0304a] font-semibold text-xs">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{t.simulator.sim3dEngineLocked}</span>
             </div>
@@ -1062,7 +1062,7 @@ export default function CarSimulator3D({
             <button
               type="button"
               onClick={toggleDrunkBypass}
-              className="w-full py-2.5 px-3 tactile-btn-orange text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 px-3 tactile-btn-accent text-white text-xs font-semibold flex items-center justify-center gap-1.5"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>{localized3D.bypassBtn}</span>
@@ -1073,10 +1073,10 @@ export default function CarSimulator3D({
         {/* Blowing Animation Modal */}
         {isBlowing && (
           <div className="absolute inset-0 bg-[#111215]/75 flex items-center justify-center pointer-events-none z-30">
-            <div className="p-6 rounded-sm bg-[#181a1f] border border-[#ea580c] text-center space-y-3 max-w-xs">
-              <Wind className="w-8 h-8 text-[#ea580c] mx-auto animate-spin" />
+            <div className="p-6 rounded-sm bg-[#181a1f] border border-[#c0304a] text-center space-y-3 max-w-xs">
+              <Wind className="w-8 h-8 text-[#c0304a] mx-auto animate-spin" />
               <div className="text-white font-semibold text-sm">Nefes Örneği Analiz Ediliyor...</div>
-              <div className="text-3xl font-display font-bold text-[#ea580c] tabular-nums">{blowCountdown} sn</div>
+              <div className="text-3xl font-display font-bold text-[#c0304a] tabular-nums">{blowCountdown} sn</div>
             </div>
           </div>
         )}
@@ -1155,7 +1155,7 @@ export default function CarSimulator3D({
                 onPointerUp={() => pushRawInput({ forward: false })}
                 onPointerLeave={() => pushRawInput({ forward: false })}
                 onPointerCancel={() => pushRawInput({ forward: false })}
-                className="w-16 h-14 tactile-btn-orange text-white flex flex-col items-center justify-center font-semibold text-[11px] touch-none select-none"
+                className="w-16 h-14 tactile-btn-accent text-white flex flex-col items-center justify-center font-semibold text-[11px] touch-none select-none"
               >
                 <ArrowUp className="w-5 h-5" />
                 <span>{localized3D.gas}</span>
@@ -1198,7 +1198,7 @@ export default function CarSimulator3D({
               disabled={isBlowing}
               className={`px-3 py-1 rounded-sm border text-xs tabular-nums transition-colors ${
                 currentBac >= 0.05
-                  ? 'bg-[#ea580c]/20 text-[#fb923c] border-[#ea580c] font-semibold'
+                  ? 'bg-[#c0304a]/20 text-[#d0425a] border-[#c0304a] font-semibold'
                   : 'bg-[#1c1e24] border-white/10 text-zinc-300 hover:border-white/25'
               }`}
             >

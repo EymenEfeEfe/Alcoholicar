@@ -23,7 +23,7 @@ const INK = '#f5f5f7';
 const DETAIL = '#86868b';
 const HIDDEN = '#6e6e73';
 const LEADER = '#5c5c60';
-const ACCENT = '#f26b1d';
+const ACCENT = '#c0304a';
 const EASE = [0.25, 0.1, 0.25, 1] as const;
 
 const OUTLINE = 1.6;

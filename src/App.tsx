@@ -1018,7 +1018,7 @@ export default function App() {
                         type="button"
                         onClick={startMicBlowTest}
                         className={`px-5 py-3 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors duration-300 ${
-                          isMicListening ? 'bg-accent text-black' : 'tactile-btn-metal text-ink'
+                          isMicListening ? 'bg-panel-accent text-white' : 'tactile-btn-metal text-ink'
                         }`}
                         title={lang === 'tr' ? 'Gerçek mikrofona üfleyerek test et' : 'Blow into microphone'}
                       >
@@ -1093,7 +1093,7 @@ export default function App() {
                             : 'M 0 20 L 200 20'
                         }
                         fill="none"
-                        stroke={isAlarm || isTesting ? '#f26b1d' : simStatus === 'passed' ? '#f5f5f7' : '#3a3a3d'}
+                        stroke={isAlarm || isTesting ? '#c0304a' : simStatus === 'passed' ? '#f5f5f7' : '#3a3a3d'}
                         strokeWidth="1.5"
                         strokeLinecap="round"
                         vectorEffect="non-scaling-stroke"
