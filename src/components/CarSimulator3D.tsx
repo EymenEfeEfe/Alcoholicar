@@ -53,6 +53,14 @@ export default function CarSimulator3D({
     return false;
   });
 
+  // Failed retest while moving: hazards on, ease onto the right shoulder, stop.
+  const [pullOver, setPullOver] = useState<'none' | 'pulling' | 'stopped'>('none');
+  const pullOverRef = useRef<'none' | 'pulling' | 'stopped'>('none');
+  const setPullOverPhase = (phase: 'none' | 'pulling' | 'stopped') => {
+    pullOverRef.current = phase;
+    setPullOver(phase);
+  };
+
   const cameraModeRef = useRef<'chase' | 'cockpit'>('chase');
   const currentBacRef = useRef<number>(initialBac);
   const drunkBypassRef = useRef<boolean>(false);
@@ -122,6 +130,7 @@ export default function CarSimulator3D({
     rearRightWheel?: THREE.Group;
     sensorLedRing?: THREE.Mesh;
     taillightMesh?: THREE.Mesh;
+    hazardMaterial?: THREE.MeshBasicMaterial;
     screenContext?: CanvasRenderingContext2D;
     screenTexture?: THREE.CanvasTexture;
   }>({});
@@ -156,6 +165,25 @@ export default function CarSimulator3D({
     gain.connect(audioCtxRef.current.destination);
     osc.start();
     osc.stop(audioCtxRef.current.currentTime + 0.05);
+  };
+
+  // Soft relay tick of the hazard flasher
+  const playIndicatorTick = () => {
+    if (!soundEnabledRef.current) return;
+    initAudio();
+    if (!audioCtxRef.current) return;
+    const ctx = audioCtxRef.current;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1500, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.012);
+    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.02);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.025);
   };
 
   // Realistic failed crank ("tık-tık-tık-cıvvv") + relay trip
@@ -326,9 +354,18 @@ export default function CarSimulator3D({
     ctx.fillText('ALCOHOLICAR INTERLOCK MK-1', 12, 24);
 
     ctx.font = '10px monospace';
+    const phase = pullOverRef.current;
     ctx.fillStyle = bypass ? '#ef4444' : unlocked ? '#10b981' : '#c0304a';
     ctx.fillText(
-      bypass ? 'MODE: IMPAIRED BYPASS!' : unlocked ? 'STATUS: UNLOCKED' : 'STATUS: RELAY CUT OFF',
+      bypass
+        ? 'MODE: IMPAIRED BYPASS!'
+        : unlocked
+        ? 'STATUS: UNLOCKED'
+        : phase === 'pulling'
+        ? 'HAZARDS ON: PULLING OVER'
+        : phase === 'stopped'
+        ? 'HAZARDS ON: STOPPED ON SHOULDER'
+        : 'STATUS: RELAY CUT OFF',
       12,
       44
     );
@@ -378,6 +415,7 @@ export default function CarSimulator3D({
         inputQueueRef.current = [];
 
         if (safe) {
+          setPullOverPhase('none');
           playEngineRev();
           if (partsRef.current.sensorLedRing) {
             (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).color.set('#10b981');
@@ -385,6 +423,8 @@ export default function CarSimulator3D({
           }
         } else {
           playLockoutSound();
+          // Moving: no sudden stop. Hazards on, ease onto the shoulder.
+          if (physicsRef.current.speed > 1.5) setPullOverPhase('pulling');
           if (partsRef.current.sensorLedRing) {
             (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).color.set('#c0304a');
             (partsRef.current.sensorLedRing.material as THREE.MeshStandardMaterial).emissive.set('#c0304a');
@@ -400,6 +440,8 @@ export default function CarSimulator3D({
     drunkBypassRef.current = next;
     physicsRef.current.isUnlocked = next || currentBac < 0.05;
     inputQueueRef.current = [];
+    if (next) setPullOverPhase('none');
+    else if (currentBac >= 0.05 && physicsRef.current.speed > 1.5) setPullOverPhase('pulling');
     if (next) {
       playEngineRev();
     } else {
@@ -700,6 +742,21 @@ export default function CarSimulator3D({
     car.add(tailMesh);
     partsRef.current.taillightMesh = tailMesh;
 
+    // Hazard lamps at the four corners, sharing one material so they blink together
+    const hazardMat = new THREE.MeshBasicMaterial({ color: '#3a2a0c' });
+    const hazardGeo = new THREE.BoxGeometry(0.2, 0.1, 0.06);
+    [
+      [-0.98, 0.55, -2.2],
+      [0.98, 0.55, -2.2],
+      [-0.98, 0.65, 2.22],
+      [0.98, 0.65, 2.22]
+    ].forEach(([x, y, z]) => {
+      const lamp = new THREE.Mesh(hazardGeo, hazardMat);
+      lamp.position.set(x, y, z);
+      car.add(lamp);
+    });
+    partsRef.current.hazardMaterial = hazardMat;
+
     const contactShadowGeo = new THREE.PlaneGeometry(2.4, 4.8);
     const contactShadowMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.55 });
     const contactShadow = new THREE.Mesh(contactShadowGeo, contactShadowMat);
@@ -715,6 +772,8 @@ export default function CarSimulator3D({
     const clock = new THREE.Clock();
     let frameId = 0;
     let totalTime = 0;
+    const shoulderX = roadWidth / 2 - 2.6; // right lane edge, wheels clear of the line
+    let hazardLit = false;
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
@@ -745,11 +804,29 @@ export default function CarSimulator3D({
           if (p.speed > 0) p.speed = Math.max(0, p.speed - p.braking * delta);
           else if (p.speed < 0) p.speed = Math.min(0, p.speed + p.braking * delta);
         }
+      } else if (pullOverRef.current === 'pulling') {
+        // Controlled stop: gentle braking, firmer once the car is on the shoulder
+        const onShoulder = Math.abs(shoulderX - p.carX) < 0.4;
+        const decel = onShoulder ? 7 : 4.5;
+        if (p.speed > 0) p.speed = Math.max(0, p.speed - decel * delta);
+        else if (p.speed < 0) p.speed = Math.min(0, p.speed + decel * delta);
+        if (inp.brake && p.speed > 0) p.speed = Math.max(0, p.speed - p.braking * 0.5 * delta);
+        if (Math.abs(p.speed) <= 0.05) {
+          p.speed = 0;
+          setPullOverPhase('stopped');
+        }
       } else {
         if (p.speed > 0) p.speed = Math.max(0, p.speed - p.braking * delta);
       }
 
-      const targetSteer = inp.left ? p.maxSteer : inp.right ? -p.maxSteer : 0;
+      let targetSteer = inp.left ? p.maxSteer : inp.right ? -p.maxSteer : 0;
+      if (pullOverRef.current === 'pulling') {
+        // Steer toward the right shoulder: pick the heading that gives a calm sideways drift
+        const err = shoulderX - p.carX;
+        const vx = THREE.MathUtils.clamp(err * 0.9, -3, 3);
+        const desiredHeading = p.speed > 1 ? -Math.asin(THREE.MathUtils.clamp(vx / p.speed, -0.3, 0.3)) : 0;
+        targetSteer = THREE.MathUtils.clamp((desiredHeading - p.carHeading) * 4, -p.maxSteer, p.maxSteer);
+      }
       p.steerAngle = THREE.MathUtils.damp(p.steerAngle, targetSteer, isDrunkActive ? 3.5 : 8, delta);
 
       // Subtle drunk lateral drift when moving
@@ -788,8 +865,16 @@ export default function CarSimulator3D({
 
         if (partsRef.current.taillightMesh) {
           (partsRef.current.taillightMesh.material as THREE.MeshBasicMaterial).color.set(
-            inp.brake ? '#ff2222' : '#7f1d1d'
+            inp.brake || pullOverRef.current === 'pulling' ? '#ff2222' : '#7f1d1d'
           );
+        }
+
+        // Hazard flasher: about 1.25 blinks per second while pulling over or stopped
+        const lit = pullOverRef.current !== 'none' && Math.floor(totalTime / 0.4) % 2 === 0;
+        if (lit !== hazardLit) {
+          hazardLit = lit;
+          partsRef.current.hazardMaterial?.color.set(lit ? '#ffb000' : '#3a2a0c');
+          if (pullOverRef.current !== 'none') playIndicatorTick();
         }
       }
 
@@ -860,6 +945,7 @@ export default function CarSimulator3D({
     physicsRef.current.carZ = 0;
     physicsRef.current.carHeading = 0;
     physicsRef.current.speed = 0;
+    setPullOverPhase('none');
     playClick();
   };
 
@@ -872,6 +958,18 @@ export default function CarSimulator3D({
       reLockBtn: 'AlcoholiCar Kilidini Geri Aç (Güvenli Mod)',
       shaderBanner: 'FARKINDALIK MODU AKTİF: Tünel Görüşü · Renk Kayması · +360ms Refleks Gecikmesi',
       lockedDesc: 'AlcoholiCar marş rölesi AÇIK (kesik). Gaz pedalı tepkisiz.',
+      bypassStatusLong: 'Bypass & Algı Kaybı Aktif',
+      bypassStatus: 'Bypass Aktif',
+      starterOpen: 'Marş Açık',
+      starterLocked: 'Marş Kilitli',
+      terminalLocked: 'Terminal 50 Kilitli',
+      hudTitle: 'Sürüş Verileri',
+      analyzing: 'Nefes Örneği Analiz Ediliyor...',
+      seconds: 'sn',
+      pullingTitle: 'Dörtlüler açık, araç kenara çekiliyor',
+      pullingDesc: 'Ölçüm sınırın üzerinde. Simülasyonda araç ani fren yapmadan yavaşlıyor ve sağ banket tarafına yanaşıyor. Durduktan sonra marş kilitli kalıyor.',
+      stoppedTitle: 'Araç kenarda durdu',
+      stoppedDesc: 'Dörtlüler yanıyor. Yeniden sürmek için sınırın altında bir test gerekiyor.',
       gas: 'GAZ',
       rev: 'GERİ',
       brake: 'FREN'
@@ -882,6 +980,18 @@ export default function CarSimulator3D({
       reLockBtn: 'Re-Engage AlcoholiCar Lockout',
       shaderBanner: 'AWARENESS MODE: Tunnel Vision · Chromatic Shift · +360ms Steering Lag',
       lockedDesc: 'AlcoholiCar starter relay is OPEN. Gas pedal is unresponsive.',
+      bypassStatusLong: 'Bypass & Impairment Active',
+      bypassStatus: 'Bypass Active',
+      starterOpen: 'Starter Open',
+      starterLocked: 'Starter Locked',
+      terminalLocked: 'Terminal 50 Locked',
+      hudTitle: 'Drive Data',
+      analyzing: 'Analyzing Breath Sample...',
+      seconds: 's',
+      pullingTitle: 'Hazard lights on, pulling over',
+      pullingDesc: 'The reading is over the limit. In this simulation the car slows down without a sudden stop and moves onto the right shoulder. Once stopped, the starter stays locked.',
+      stoppedTitle: 'Stopped on the shoulder',
+      stoppedDesc: 'Hazard lights are on. A test under the limit is needed to drive again.',
       gas: 'GAS',
       rev: 'REV',
       brake: 'BRAKE'
@@ -892,6 +1002,18 @@ export default function CarSimulator3D({
       reLockBtn: 'AlcoholiCar Zündsperre aktivieren',
       shaderBanner: 'WARNEFFEKT AKTIV: Tunnelblick · Farbverschiebung · +360ms Verzögerung',
       lockedDesc: 'Das Starterrelais ist OFFEN. Gaspedal reagiert nicht.',
+      bypassStatusLong: 'Bypass & Beeinträchtigung aktiv',
+      bypassStatus: 'Bypass aktiv',
+      starterOpen: 'Anlasser frei',
+      starterLocked: 'Anlasser gesperrt',
+      terminalLocked: 'Klemme 50 gesperrt',
+      hudTitle: 'Fahrdaten',
+      analyzing: 'Atemprobe wird analysiert...',
+      seconds: 's',
+      pullingTitle: 'Warnblinker an, Fahrzeug fährt rechts ran',
+      pullingDesc: 'Der Messwert liegt über dem Limit. In der Simulation bremst das Auto ohne Vollbremsung ab und fährt auf den rechten Seitenstreifen. Danach bleibt der Anlasser gesperrt.',
+      stoppedTitle: 'Auf dem Seitenstreifen angehalten',
+      stoppedDesc: 'Die Warnblinker sind an. Zum Weiterfahren ist ein Test unter dem Limit nötig.',
       gas: 'GAS',
       rev: 'RÜCK',
       brake: 'BREMSE'
@@ -918,10 +1040,10 @@ export default function CarSimulator3D({
                   : 'text-[#d0425a]'
               }`}>
                 · {isImpairedShaderActive
-                  ? 'Bypass & Algı Kaybı Aktif'
+                  ? localized3D.bypassStatusLong
                   : isIgnitionUnlocked
-                  ? 'Marş Açık'
-                  : 'Terminal 50 Kilitli'}
+                  ? localized3D.starterOpen
+                  : localized3D.terminalLocked}
               </span>
             </div>
             <div className="text-[11px] text-zinc-400 hidden lg:block truncate">
@@ -1024,9 +1146,9 @@ export default function CarSimulator3D({
         {/* In-Cockpit / On-HUD Diagnostic Overlay */}
         <div className="absolute top-4 left-4 p-3.5 rounded-sm bg-[#111215]/90 border border-white/10 text-xs space-y-2 pointer-events-none max-w-[235px] sm:max-w-xs">
           <div className="flex items-center justify-between border-b border-white/10 pb-1.5 text-[11px] text-zinc-400">
-            <span>Sürüş Verileri</span>
+            <span>{localized3D.hudTitle}</span>
             <span className={isImpairedShaderActive ? 'text-[#c0304a] font-semibold' : isIgnitionUnlocked ? 'text-[#22c55e] font-semibold' : 'text-[#c0304a] font-semibold'}>
-              {isImpairedShaderActive ? 'Bypass Aktif' : isIgnitionUnlocked ? 'Marş Açık' : 'Marş Kilitli'}
+              {isImpairedShaderActive ? localized3D.bypassStatus : isIgnitionUnlocked ? localized3D.starterOpen : localized3D.starterLocked}
             </span>
           </div>
 
@@ -1054,19 +1176,29 @@ export default function CarSimulator3D({
           <div className="absolute top-4 right-4 max-w-xs sm:max-w-sm p-4 rounded-sm bg-[#111215]/95 border border-[#c0304a]/80 text-xs space-y-2.5">
             <div className="flex items-center gap-2 text-[#c0304a] font-semibold text-xs">
               <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{t.simulator.sim3dEngineLocked}</span>
+              <span>
+                {pullOver === 'pulling'
+                  ? localized3D.pullingTitle
+                  : pullOver === 'stopped'
+                  ? localized3D.stoppedTitle
+                  : t.simulator.sim3dEngineLocked}
+              </span>
             </div>
             <p className="text-zinc-300 text-xs leading-relaxed">
-              {localized3D.lockedDesc}
+              {pullOver === 'pulling'
+                ? localized3D.pullingDesc
+                : pullOver === 'stopped'
+                ? localized3D.stoppedDesc
+                : localized3D.lockedDesc}
             </p>
-            <button
+            {pullOver !== 'pulling' && <button
               type="button"
               onClick={toggleDrunkBypass}
               className="w-full py-2.5 px-3 tactile-btn-accent text-white text-xs font-semibold flex items-center justify-center gap-1.5"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>{localized3D.bypassBtn}</span>
-            </button>
+            </button>}
           </div>
         )}
 
@@ -1075,8 +1207,8 @@ export default function CarSimulator3D({
           <div className="absolute inset-0 bg-[#111215]/75 flex items-center justify-center pointer-events-none z-30">
             <div className="p-6 rounded-sm bg-[#181a1f] border border-[#c0304a] text-center space-y-3 max-w-xs">
               <Wind className="w-8 h-8 text-[#c0304a] mx-auto animate-spin" />
-              <div className="text-white font-semibold text-sm">Nefes Örneği Analiz Ediliyor...</div>
-              <div className="text-3xl font-display font-bold text-[#c0304a] tabular-nums">{blowCountdown} sn</div>
+              <div className="text-white font-semibold text-sm">{localized3D.analyzing}</div>
+              <div className="text-3xl font-display font-bold text-[#c0304a] tabular-nums">{blowCountdown} {localized3D.seconds}</div>
             </div>
           </div>
         )}
