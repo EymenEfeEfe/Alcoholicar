@@ -27,7 +27,7 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); console.log(`${ok ? 'P
       }));
       const tag = `${name}/${lang}`;
       check(r.sw <= w, `${tag}: yatay taşma yok (scrollWidth ${r.sw} <= ${w})`);
-      check(r.bg === 'rgb(10, 10, 11)', `${tag}: zemin paper (${r.bg})`);
+      check(r.bg === 'rgb(19, 18, 16)', `${tag}: zemin paper (${r.bg})`);
       check(r.font.includes('Inter Tight'), `${tag}: font Inter Tight (${r.font.slice(0, 40)})`);
       check(r.grad === 0, `${tag}: gradyan yok (${r.grad})`);
       check(errors.length === 0, `${tag}: sayfa hatası yok ${errors.join(' | ')}`);
