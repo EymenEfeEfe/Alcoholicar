@@ -579,7 +579,7 @@ export default function App() {
       <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-white/[0.1]">
         <div className={`${WRAP} flex items-center justify-between gap-4 h-[52px]`}>
           <a href="#" className="whitespace-nowrap shrink-0 font-display font-semibold text-[19px] sm:text-[21px] tracking-[-0.02em] text-ink">
-            AlcoholiCar
+            Alcoholi<span className="text-accent">Car</span>
           </a>
 
           <div className="flex items-center gap-5 lg:gap-8 min-w-0">
@@ -1401,7 +1401,7 @@ export default function App() {
       <footer className="border-t border-white/[0.08]">
         <div className={`${WRAP} py-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6 text-[13px]`}>
           <div className="font-display font-semibold text-[15px] text-ink">
-            AlcoholiCar
+            Alcoholi<span className="text-accent">Car</span>
           </div>
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-ink-3">
             <a href="#problem" className="hover:text-ink-2 transition-colors duration-300">{t.nav.problem}</a>
