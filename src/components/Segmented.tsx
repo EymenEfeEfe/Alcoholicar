@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { glowAt } from './PointerGlow.tsx';
 
 /**
  * Segmented control with a "liquid glass" thumb.
@@ -25,6 +26,7 @@ export default function Segmented<T extends string>({
   shape = 'pill',
   className = '',
   activeClassName = 'text-ink',
+  glow = false,
 }: {
   options: SegmentOption<T>[];
   /** May be a value outside `options`; then no option is shown as selected. */
@@ -36,6 +38,8 @@ export default function Segmented<T extends string>({
   shape?: 'pill' | 'rounded';
   className?: string;
   activeClassName?: string;
+  /** Gather the pointer light around the chosen option. */
+  glow?: boolean;
 }) {
   const reduce = useReducedMotion();
   const trackRef = useRef<HTMLDivElement>(null);
@@ -118,7 +122,10 @@ export default function Segmented<T extends string>({
             type="button"
             title={o.title}
             aria-pressed={active}
-            onClick={() => onChange(o.value)}
+            onClick={(e) => {
+              if (glow) glowAt(e.currentTarget);
+              onChange(o.value);
+            }}
             className={`relative z-10 ${fill ? 'flex-1' : ''} ${pad} ${thumbRound} font-medium tabular-nums transition-colors duration-300 ${
               active ? o.activeClassName ?? activeClassName : 'text-ink-2 hover:text-ink'
             }`}

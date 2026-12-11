@@ -13,8 +13,8 @@ import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
 import { AnatomyScene, ScrollText, ZoomImage } from './components/ScrollMotion.tsx';
 import Segmented from './components/Segmented.tsx';
-import PointerGlow from './components/PointerGlow.tsx';
-import { motion, useInView, useReducedMotion, animate } from 'motion/react';
+import PointerGlow, { glowAt } from './components/PointerGlow.tsx';
+import { motion, useInView, useReducedMotion, useScroll, useSpring, animate } from 'motion/react';
 import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
 import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
 
@@ -291,6 +291,35 @@ export default function App() {
   useEffect(() => {
     synth.enabled = soundEnabled;
   }, [soundEnabled]);
+
+  // Which section is in the middle of the screen, for the menu
+  const [activeSection, setActiveSection] = useState<string>('');
+  useEffect(() => {
+    const ids = ['problem', 'how-it-works', 'simulator', 'features', 'team'];
+    const els = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActiveSection(e.target.id);
+        });
+      },
+      { rootMargin: '-45% 0px -50% 0px' }
+    );
+    els.forEach((el) => io.observe(el));
+    const onScroll = () => {
+      if (window.scrollY < window.innerHeight * 0.5) setActiveSection('');
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  // Thin reading-progress line under the top bar
+  const reduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 220, damping: 40, restDelta: 0.001 });
 
   useEffect(() => {
     return () => {
@@ -569,6 +598,22 @@ export default function App() {
   const heroAlarm = simStatus === 'locked' || simStatus === 'cheat_blocked';
 
   const stateText = (on: boolean) => (on ? 'text-accent' : 'text-ink');
+
+  // Hero status island: say clearly that the number is a simulation, and in which phase it is.
+  const island = {
+    tr: { sim: 'Simülasyon', waiting: 'Örnek bekleniyor', measuring: 'Ölçüm sürüyor', result: 'Demo sonucu' },
+    en: { sim: 'Simulation', waiting: 'Waiting for a sample', measuring: 'Measuring', result: 'Demo result' },
+    de: { sim: 'Simulation', waiting: 'Probe ausstehend', measuring: 'Messung läuft', result: 'Demo-Ergebnis' }
+  }[lang];
+  const heroPhase = isTesting || simStatus === 'testing' ? 'measuring' : simStatus === 'idle' ? 'waiting' : 'result';
+
+  const navItems = [
+    { id: 'problem', label: t.nav.problem },
+    { id: 'how-it-works', label: t.nav.howItWorks },
+    { id: 'simulator', label: t.nav.simulator },
+    { id: 'features', label: t.nav.features },
+    { id: 'team', label: t.nav.team }
+  ];
   const isAlarm = simStatus === 'locked' || simStatus === 'cheat_blocked';
 
   return (
@@ -576,19 +621,32 @@ export default function App() {
       <PointerGlow />
 
       {/* 1. TOP BAR */}
-      <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-white/[0.1]">
+      <header className="sticky top-0 z-50 glass-bar">
         <div className={`${WRAP} flex items-center justify-between gap-4 h-[52px]`}>
           <a href="#" className="whitespace-nowrap shrink-0 font-display font-semibold text-[19px] sm:text-[21px] tracking-[-0.02em] text-ink">
             Alcoholi<span className="text-accent">Car</span>
           </a>
 
           <div className="flex items-center gap-5 lg:gap-8 min-w-0">
-            <nav className="hidden lg:flex items-center gap-7 text-[12px] text-ink-2">
-              <a href="#problem" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.problem}</a>
-              <a href="#how-it-works" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.howItWorks}</a>
-              <a href="#simulator" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.simulator}</a>
-              <a href="#features" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.features}</a>
-              <a href="#team" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.team}</a>
+            <nav className="hidden lg:flex items-center gap-7 text-[12px]">
+              {navItems.map((item) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  aria-current={activeSection === item.id ? 'true' : undefined}
+                  className={`relative py-1 whitespace-nowrap transition-colors duration-300 ${
+                    activeSection === item.id ? 'text-ink' : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  {item.label}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 -bottom-[9px] h-px bg-ink transition-opacity duration-300 ${
+                      activeSection === item.id ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                </a>
+              ))}
             </nav>
 
             <Segmented
@@ -618,22 +676,25 @@ export default function App() {
           </div>
         </div>
 
+        <motion.div
+          aria-hidden="true"
+          className="absolute left-0 right-0 bottom-0 h-[2px] bg-accent origin-left"
+          style={{ scaleX: reduceMotion ? scrollYProgress : smoothProgress }}
+        />
+
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-white/[0.1] bg-black">
+          <div className="lg:hidden border-t border-white/[0.08] glass-bar">
             <div className={`${WRAP} py-6`}>
               <nav className="flex flex-col">
-                {[
-                  { href: '#problem', label: t.nav.problem },
-                  { href: '#how-it-works', label: t.nav.howItWorks },
-                  { href: '#simulator', label: t.nav.simulator },
-                  { href: '#features', label: t.nav.features },
-                  { href: '#team', label: t.nav.team }
-                ].map((item) => (
+                {navItems.map((item) => (
                   <a
-                    key={item.href}
-                    href={item.href}
+                    key={item.id}
+                    href={`#${item.id}`}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="py-3 text-[24px] font-display font-semibold tracking-[-0.02em] text-ink"
+                    aria-current={activeSection === item.id ? 'true' : undefined}
+                    className={`py-3 text-[24px] font-display font-semibold tracking-[-0.02em] ${
+                      activeSection === item.id ? 'text-ink' : 'text-ink-2'
+                    }`}
                   >
                     {item.label}
                   </a>
@@ -676,12 +737,15 @@ export default function App() {
           </div>
 
           <LoadIn delay={0.2} className="mt-16 lg:mt-auto lg:pt-10 grid lg:grid-cols-12 gap-8">
-            <div className="lg:col-start-5 lg:col-span-8" aria-live="polite">
-              <div className="text-[13px] text-ink-2">{t.simulator.currentBac}</div>
-              <div className="mt-1 flex items-baseline gap-3 sm:gap-4">
+            <div className="lg:col-start-5 lg:col-span-8 glass-surface rounded-[32px] px-6 py-6 sm:px-9 sm:py-8">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]" aria-live="polite">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/[0.08] text-ink font-medium">{island.sim}</span>
+                <span className={heroPhase === 'measuring' ? 'text-ink' : 'text-ink-2'}>{island[heroPhase]}</span>
+              </div>
+              <div className="mt-4 flex items-baseline gap-3 sm:gap-4">
                 <span
-                  className={`font-display font-semibold tabular-nums leading-[0.86] tracking-[-0.055em] text-[clamp(6rem,min(17vw,25svh),15rem)] transition-colors duration-500 ${
-                    heroAlarm ? 'text-accent' : 'text-ink'
+                  className={`font-display font-semibold tabular-nums leading-[0.86] tracking-[-0.055em] text-[clamp(5.5rem,min(15vw,21svh),13.5rem)] transition-colors duration-500 ${
+                    heroAlarm ? 'text-accent' : heroPhase === 'waiting' ? 'text-ink-2' : 'text-ink'
                   }`}
                 >
                   {heroValue.toFixed(2)}
@@ -697,23 +761,24 @@ export default function App() {
                 )}
                 <div className="absolute -top-2 h-[18px] w-px bg-ink-2" style={{ left: '20%' }} />
               </div>
-              <div className="mt-3 relative h-4 text-[12px] text-ink-2">
+              <div className="mt-3 relative h-4 text-[12px] text-ink-2 tabular-nums">
                 <span className="absolute left-0">{t.simulator.soberLabel}</span>
                 <span className="absolute pl-1.5 sm:pl-0 sm:-translate-x-1/2 whitespace-nowrap" style={{ left: '20%' }}>{t.simulator.limitLabel}</span>
                 <span className="absolute right-0">{t.simulator.dangerousLabel}</span>
               </div>
 
-              <p className={`mt-6 text-[17px] font-medium transition-colors duration-500 ${heroAlarm ? 'text-accent' : 'text-ink'}`}>
-                {simStatus === 'passed' && t.simulator.statusPassedTitle}
-                {simStatus === 'locked' && t.simulator.statusLockedTitle}
-                {simStatus === 'cheat_blocked' && t.simulator.statusCheatTitle}
-                {simStatus === 'testing' && t.simulator.statusTestingTitle}
-                {simStatus === 'idle' && t.simulator.statusIdleTitle}
-              </p>
+              {heroPhase === 'result' && (
+                <p className={`mt-6 text-[17px] font-medium transition-colors duration-500 ${heroAlarm ? 'text-accent' : 'text-ink'}`}>
+                  {simStatus === 'passed' && t.simulator.statusPassedTitle}
+                  {simStatus === 'locked' && t.simulator.statusLockedTitle}
+                  {simStatus === 'cheat_blocked' && t.simulator.statusCheatTitle}
+                </p>
+              )}
               {micNotice && <p className="mt-2 text-[13px] text-ink-2">{micNotice}</p>}
 
               <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-4">
                 <Segmented
+                  glow
                   ariaLabel={t.simulator.selectScenario}
                   value={selectedPreset}
                   onChange={(id: 'sober' | 'impaired') => handleSelectPreset(id, id === 'sober' ? 0 : 0.08)}
@@ -724,7 +789,10 @@ export default function App() {
                 />
                 <button
                   type="button"
-                  onClick={runSimulationTest}
+                  onClick={(e) => {
+                    glowAt(e.currentTarget);
+                    runSimulationTest();
+                  }}
                   disabled={isTesting}
                   className={`px-6 py-3 rounded-full text-[15px] font-medium whitespace-nowrap transition-colors duration-300 ${
                     isTesting ? 'bg-[#18181a] text-ink-2 cursor-not-allowed' : 'bg-ink text-black hover:bg-white'
@@ -734,7 +802,10 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={startMicBlowTest}
+                  onClick={(e) => {
+                    glowAt(e.currentTarget);
+                    startMicBlowTest();
+                  }}
                   className="text-[15px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap"
                 >
                   {isMicListening
@@ -972,7 +1043,10 @@ export default function App() {
                           <button
                             key={preset.id}
                             type="button"
-                            onClick={() => handleSelectPreset(preset.id, preset.bac)}
+                            onClick={(e) => {
+                              glowAt(e.currentTarget);
+                              handleSelectPreset(preset.id, preset.bac);
+                            }}
                             aria-pressed={isSelected}
                             className={`w-full text-left py-3 border-b border-white/[0.06] flex items-center justify-between gap-4 transition-colors duration-300 ${
                               isSelected ? 'text-ink' : 'text-ink-3 hover:text-ink-2'
@@ -1013,7 +1087,7 @@ export default function App() {
                       className="industrial-slider mt-4"
                       aria-label={t.simulator.customBac}
                     />
-                    <div className="mt-2 flex justify-between text-[12px] text-ink-3">
+                    <div className="mt-2 flex justify-between text-[12px] text-ink-3 tabular-nums">
                       <span>{t.simulator.soberLabel}</span>
                       <span className="text-ink-2">{t.simulator.limitLabel}</span>
                       <span>{t.simulator.dangerousLabel}</span>
@@ -1044,7 +1118,10 @@ export default function App() {
                     <div className="flex flex-wrap items-center gap-3">
                       <button
                         type="button"
-                        onClick={runSimulationTest}
+                        onClick={(e) => {
+                          glowAt(e.currentTarget);
+                          runSimulationTest();
+                        }}
                         disabled={isTesting}
                         className={`flex-1 min-w-[10rem] px-6 py-3 rounded-full text-[15px] font-medium transition-colors duration-300 ${
                           isTesting ? 'bg-[#18181a] text-ink-3 cursor-not-allowed' : 'bg-ink text-black hover:bg-white'
@@ -1054,7 +1131,10 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        onClick={startMicBlowTest}
+                        onClick={(e) => {
+                          glowAt(e.currentTarget);
+                          startMicBlowTest();
+                        }}
                         className={`px-5 py-3 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors duration-300 ${
                           isMicListening ? 'bg-panel-accent text-white' : 'tactile-btn-metal text-ink'
                         }`}
