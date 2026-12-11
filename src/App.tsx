@@ -12,6 +12,7 @@ import CockpitBlueprint from './components/CockpitBlueprint.tsx';
 import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
 import HeroDeviceSketch, { CALLOUTS } from './components/HeroDeviceSketch.tsx';
+import { AnatomyScene, ScrollText, ZoomImage } from './components/ScrollMotion.tsx';
 import { motion, useInView, useReducedMotion, animate } from 'motion/react';
 import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
 import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
@@ -184,6 +185,22 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -12% 0px' }}
+      transition={{ duration: 0.7, delay, ease: EASE }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** First-screen content: plays once on page load instead of waiting for a scroll. */
+function LoadIn({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
+  const reduce = useReducedMotion();
+  if (reduce) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay, ease: EASE }}
       className={className}
     >
@@ -551,21 +568,21 @@ export default function App() {
     <div className="min-h-screen bg-paper text-ink flex flex-col font-sans">
 
       {/* 1. TOP BAR */}
-      <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-md border-b border-white/[0.08]">
-        <div className={`${WRAP} flex items-center justify-between gap-4 h-14`}>
-          <a href="#" className="whitespace-nowrap shrink-0 font-display font-semibold text-[17px] tracking-[-0.01em] text-ink">
+      <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-white/[0.1]">
+        <div className={`${WRAP} flex items-center justify-between gap-4 h-[52px]`}>
+          <a href="#" className="whitespace-nowrap shrink-0 font-display font-semibold text-[19px] sm:text-[21px] tracking-[-0.02em] text-ink">
             Alcoholi<span className="text-accent">Car</span>
           </a>
 
-          <nav className="hidden lg:flex items-center gap-8 text-[13px] text-ink-2">
-            <a href="#problem" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.problem}</a>
-            <a href="#how-it-works" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.howItWorks}</a>
-            <a href="#simulator" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.simulator}</a>
-            <a href="#features" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.features}</a>
-            <a href="#team" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.team}</a>
-          </nav>
+          <div className="flex items-center gap-5 lg:gap-8 min-w-0">
+            <nav className="hidden lg:flex items-center gap-7 text-[12px] text-ink-2">
+              <a href="#problem" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.problem}</a>
+              <a href="#how-it-works" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.howItWorks}</a>
+              <a href="#simulator" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.simulator}</a>
+              <a href="#features" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.features}</a>
+              <a href="#team" className="hover:text-ink transition-colors duration-300 whitespace-nowrap">{t.nav.team}</a>
+            </nav>
 
-          <div className="flex items-center gap-4 sm:gap-6 shrink-0">
             <div className="flex items-center gap-3 text-[12px] font-medium">
               {(['en', 'tr', 'de'] as Language[]).map((l) => (
                 <button
@@ -573,14 +590,17 @@ export default function App() {
                   type="button"
                   onClick={() => setLang(l)}
                   aria-pressed={lang === l}
-                  className={`uppercase transition-colors duration-300 ${lang === l ? 'text-ink' : 'text-ink-3 hover:text-ink-2'}`}
+                  className={`uppercase transition-colors duration-300 ${lang === l ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}
                 >
                   {l}
                 </button>
               ))}
             </div>
 
-            <a href="#simulator" className="hidden sm:inline text-[13px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap">
+            <a
+              href="#simulator"
+              className="hidden sm:inline-flex items-center px-3.5 py-1 rounded-full bg-ink text-black text-[12px] font-medium whitespace-nowrap hover:bg-white transition-colors duration-300"
+            >
               {t.nav.trySimulator}
             </a>
 
@@ -589,6 +609,7 @@ export default function App() {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden p-1.5 -mr-1.5 text-ink"
               aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <CloseIcon className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -596,7 +617,7 @@ export default function App() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-white/[0.08] bg-black">
+          <div className="lg:hidden border-t border-white/[0.1] bg-black">
             <div className={`${WRAP} py-6`}>
               <nav className="flex flex-col">
                 {[
@@ -610,7 +631,7 @@ export default function App() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="py-3 text-[21px] font-display font-semibold tracking-[-0.02em] text-ink"
+                    className="py-3 text-[24px] font-display font-semibold tracking-[-0.02em] text-ink"
                   >
                     {item.label}
                   </a>
@@ -631,61 +652,122 @@ export default function App() {
         )}
       </header>
 
-      {/* 2. HERO: one statement, then the device */}
-      <section className="relative">
-        <div className={`${WRAP} pt-16 sm:pt-20 lg:pt-24`}>
-          <div className="grid lg:grid-cols-12 gap-x-8 gap-y-10 items-end">
-            <Reveal className="lg:col-span-7">
-              <div className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.015em] text-ink-2">{t.hero.badgeStatus}</div>
-              <h1 className="mt-4 font-display font-semibold text-[clamp(2.6rem,5.6vw,5.25rem)] leading-[1.02] tracking-[-0.035em] text-ink max-w-[14ch]">
-                {t.hero.titleLine1} {t.hero.titleLine2}
-              </h1>
-            </Reveal>
-            <Reveal delay={0.1} className="lg:col-start-9 lg:col-span-4 lg:pb-2">
-              <p className="text-[17px] leading-[1.55] text-ink-2">{t.hero.subtitle}</p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <button
-                  type="button"
-                  onClick={() => setShow3dSim(true)}
-                  className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
-                >
-                  {t.simulator.experience3dBtn}
-                </button>
-                <a href="#simulator" className="text-[15px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap">
-                  {t.hero.trySimBtn}
-                </a>
-              </div>
-            </Reveal>
-          </div>
+      {/* 2. HERO: the whole first screen, headline above the drawing */}
+      <section className="relative flex flex-col lg:h-[max(640px,calc(100svh-52px))]">
+        <div className={`${WRAP} w-full pt-12 sm:pt-16 lg:pt-12 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-12`}>
+          <LoadIn>
+            <div className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.015em] text-ink-2">{t.hero.badgeStatus}</div>
+            <h1 className="mt-3 font-display font-semibold text-[clamp(2.5rem,min(5.2vw,9svh),5rem)] leading-[1.02] tracking-[-0.035em] text-ink max-w-[22ch]">
+              {t.hero.titleLine1} {t.hero.titleLine2}
+            </h1>
+          </LoadIn>
+          <LoadIn delay={0.5} className="flex flex-wrap items-center gap-x-7 gap-y-4 shrink-0 lg:pb-2">
+            <button
+              type="button"
+              onClick={() => setShow3dSim(true)}
+              className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
+            >
+              {t.simulator.experience3dBtn}
+            </button>
+            <a href="#simulator" className="text-[15px] text-ink hover:text-ink-2 transition-colors duration-300 whitespace-nowrap">
+              {t.hero.trySimBtn}
+            </a>
+          </LoadIn>
         </div>
 
-        <div className="mt-14 lg:mt-6 px-4 sm:px-8">
-          <HeroDeviceSketch lang={lang} variant="full" className="hidden lg:block w-full max-w-[1120px] mx-auto h-auto" />
-          <div className="lg:hidden max-w-xl mx-auto">
-            <HeroDeviceSketch lang={lang} variant="compact" className="w-full h-auto" />
-            <ol className="mt-8 px-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-              {CALLOUTS.map((c, i) => (
-                <li key={c.id} className="grid grid-cols-[1.5rem_1fr] items-baseline">
-                  <span className="font-display text-[15px] font-medium text-ink-3 tabular-nums">{i + 1}</span>
-                  <span>
-                    <span className="font-display text-[17px] font-medium text-ink">{c.label}</span>
-                    <span className="block text-[14px] text-ink-3">{c.sub[lang]}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
+        <div className="hidden lg:flex flex-1 min-h-0 px-8 py-6">
+          <HeroDeviceSketch lang={lang} variant="full" className="w-full h-full" />
+        </div>
+        <div className="lg:hidden mt-12 px-4 sm:px-8 max-w-xl mx-auto w-full">
+          <HeroDeviceSketch lang={lang} variant="compact" className="w-full h-auto" />
+          <ol className="mt-8 px-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
+            {CALLOUTS.map((c, i) => (
+              <li key={c.id} className="grid grid-cols-[1.5rem_1fr] items-baseline">
+                <span className="font-display text-[15px] font-medium text-ink-2 tabular-nums">{i + 1}</span>
+                <span>
+                  <span className="font-display text-[17px] font-medium text-ink">{c.label}</span>
+                  <span className="block text-[14px] text-ink-2">{c.sub[lang]}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
 
-        <div className={`${WRAP} pt-16 lg:pt-20 pb-28 lg:pb-36`}>
-          <Reveal className="max-w-md lg:ml-[8.333%]">
-            <div className="text-[15px] font-medium text-ink">{t.hero.badgePhase}</div>
-            <p className="mt-2 text-[15px] leading-relaxed text-ink-3">{t.hero.stageNote}</p>
+        <div className="h-10 lg:h-8" />
+      </section>
+
+      {/* 2a. STATEMENT: the subtitle, lighting up word by word */}
+      <section>
+        <div className={`${WRAP} py-32 lg:py-48`}>
+          <ScrollText
+            text={t.hero.subtitle}
+            className="font-display font-semibold text-[clamp(1.75rem,3.6vw,3.25rem)] leading-[1.16] tracking-[-0.025em] text-ink max-w-[30ch]"
+          />
+          <Reveal className="mt-20 lg:mt-28 max-w-md lg:ml-auto lg:mr-[8.333%]">
+            <div className="text-[17px] font-medium text-ink">{t.hero.badgePhase}</div>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{t.hero.stageNote}</p>
           </Reveal>
         </div>
       </section>
 
-      {/* 2b. KEY FIGURES: three numbers, deliberately staggered */}
+      {/* 3. WHY IT MATTERS */}
+      <section id="problem" className="scroll-mt-[52px]">
+        <div className={`${WRAP} py-28 lg:py-40`}>
+          <Reveal>
+            <SectionTitle className="max-w-[16ch] !text-[clamp(2.5rem,6vw,5.5rem)] !leading-[1.02] !tracking-[-0.035em]">{t.problem.title}</SectionTitle>
+          </Reveal>
+
+          <figure className="mt-16 lg:mt-24 lg:w-1/2 lg:ml-auto">
+            <ZoomImage
+              src={crashPhoto}
+              alt="Wrecked car after an alcohol-related crash"
+              className="rounded-[24px] aspect-[575/453]"
+            />
+            <figcaption className="mt-3 text-[12px] text-ink-2">CDC / Public Health Image Library #973</figcaption>
+          </figure>
+
+          <div className="mt-20 lg:mt-28 grid lg:grid-cols-12 gap-8">
+            <ScrollText
+              text={t.problem.desc}
+              className="lg:col-span-8 font-display font-semibold text-[clamp(1.4rem,2.4vw,2.1rem)] leading-[1.25] tracking-[-0.02em] text-ink"
+            />
+          </div>
+
+          <div className="mt-20 lg:mt-28 grid md:grid-cols-3 gap-12 md:gap-10">
+            {[
+              { title: t.problem.card1Title, desc: t.problem.card1Desc, note: t.problem.card1Fact },
+              { title: t.problem.card2Title, desc: t.problem.card2Desc, note: t.problem.card2Fact },
+              { title: t.problem.card3Title, desc: t.problem.card3Desc, note: t.problem.card3Fact }
+            ].map((row, i) => (
+              <div key={i}>
+                <h3 className="font-display font-semibold text-[21px] leading-snug tracking-[-0.015em] text-ink">{stripIndex(row.title)}</h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{row.desc}</p>
+                <p className="mt-4 text-[13px] text-ink-2">{row.note}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. HOW IT WORKS: the drawing stays pinned while the steps pass */}
+      <section id="how-it-works" className="scroll-mt-[52px]">
+        <div className={`${WRAP} pt-28 lg:pt-40`}>
+          <Reveal className="max-w-3xl">
+            <SectionTitle>{t.howItWorks.title}</SectionTitle>
+            <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2 max-w-2xl">{t.howItWorks.desc}</p>
+          </Reveal>
+          <AnatomyScene
+            lang={lang}
+            steps={[
+              { title: stripIndex(t.howItWorks.step1Title), desc: t.howItWorks.step1Desc, note: t.howItWorks.step1Tag },
+              { title: stripIndex(t.howItWorks.step2Title), desc: t.howItWorks.step2Desc, note: t.howItWorks.step2Tag },
+              { title: stripIndex(t.howItWorks.step3Title), desc: t.howItWorks.step3Desc, note: t.howItWorks.step3Tag }
+            ]}
+          />
+        </div>
+      </section>
+
+      {/* 4b. KEY FIGURES: three numbers, deliberately staggered */}
       <section>
         <div className={`${WRAP} py-28 lg:py-40`}>
           <dl className="grid grid-cols-1 md:grid-cols-12 gap-y-16 md:gap-x-8">
@@ -705,7 +787,7 @@ export default function App() {
         </div>
       </section>
 
-      {/* 2c. COCKPIT PHOTO / WIRING SCHEMATIC */}
+      {/* 4c. COCKPIT PHOTO / WIRING SCHEMATIC */}
       <section>
         <div className={`${WRAP} py-28 lg:py-40`}>
           <div id="cockpit-plate">
@@ -718,43 +800,37 @@ export default function App() {
                 </SectionTitle>
               </Reveal>
               <div className="flex items-center gap-6 text-[15px]" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={heroViewMode === 'photo'}
-                  onClick={() => setHeroViewMode('photo')}
-                  className={`pb-1 border-b transition-colors duration-300 ${heroViewMode === 'photo' ? 'text-ink border-ink' : 'text-ink-3 border-transparent hover:text-ink-2'}`}
-                >
-                  {lang === 'tr' ? 'Kokpit Görünümü' : lang === 'de' ? 'Cockpit-Foto' : 'Cockpit View'}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={heroViewMode === 'blueprint'}
-                  onClick={() => setHeroViewMode('blueprint')}
-                  className={`pb-1 border-b transition-colors duration-300 ${heroViewMode === 'blueprint' ? 'text-ink border-ink' : 'text-ink-3 border-transparent hover:text-ink-2'}`}
-                >
-                  {lang === 'tr' ? 'Devre Şeması' : lang === 'de' ? 'Schaltplan' : 'Wiring Schematic'}
-                </button>
+                {([
+                  { mode: 'photo', label: lang === 'tr' ? 'Kokpit Görünümü' : lang === 'de' ? 'Cockpit-Foto' : 'Cockpit View' },
+                  { mode: 'blueprint', label: lang === 'tr' ? 'Devre Şeması' : lang === 'de' ? 'Schaltplan' : 'Wiring Schematic' }
+                ] as const).map((tab) => (
+                  <button
+                    key={tab.mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={heroViewMode === tab.mode}
+                    onClick={() => setHeroViewMode(tab.mode)}
+                    className={`pb-1 border-b transition-colors duration-300 ${heroViewMode === tab.mode ? 'text-ink border-ink' : 'text-ink-2 border-transparent hover:text-ink'}`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <Reveal delay={0.1} className="mt-12 lg:mt-16">
+            <div className="mt-12 lg:mt-16">
               {heroViewMode === 'photo' ? (
                 <figure>
-                  <div className="relative overflow-hidden rounded-[24px] bg-panel aspect-[4/3] sm:aspect-[16/9]">
-                    <img
-                      src={cockpitRealPhoto}
-                      alt="Car cockpit interior with unbranded steering wheel"
-                      className="absolute inset-0 w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
+                  <ZoomImage
+                    src={cockpitRealPhoto}
+                    alt="Car cockpit interior with unbranded steering wheel"
+                    className="rounded-[24px] bg-panel aspect-[4/3] sm:aspect-[16/9]"
+                  />
                   <figcaption className="mt-6 grid lg:grid-cols-12 gap-4">
                     <div className="lg:col-span-5 text-[17px] text-ink font-medium">{t.hero.telemetryRelayTitle}</div>
                     <div className="lg:col-start-7 lg:col-span-6 text-[15px] leading-relaxed text-ink-2">
                       {t.hero.telemetryRelayDesc}
-                      <span className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-ink-3">
+                      <span className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
                         <span>{t.hero.telemetryChip}</span>
                         <span>{t.hero.telemetrySolenoid}</span>
                         <span>{t.hero.telemetryReady}</span>
@@ -772,86 +848,13 @@ export default function App() {
                   />
                 </div>
               )}
-            </Reveal>
+            </div>
           </div>
-        </div>
-      </section>
-
-      {/* 3. WHY IT MATTERS */}
-      <section id="problem" className="scroll-mt-14">
-        <div className={`${WRAP} py-28 lg:py-40`}>
-          <Reveal>
-                        <SectionTitle className="max-w-[18ch]">{t.problem.title}</SectionTitle>
-          </Reveal>
-
-          <div className="mt-14 lg:mt-20 grid lg:grid-cols-12 gap-12 lg:gap-8 items-start">
-            <Reveal className="lg:col-span-5">
-              <p className="text-[17px] sm:text-[19px] leading-[1.55] text-ink-2">{t.problem.desc}</p>
-            </Reveal>
-            <Reveal delay={0.1} className="lg:col-start-7 lg:col-span-6 lg:mt-24">
-              <figure>
-                <img
-                  src={crashPhoto}
-                  alt="Wrecked red car after an alcohol-related crash"
-                  className="w-full aspect-[575/453] object-cover rounded-[20px]"
-                  loading="lazy"
-                />
-                <figcaption className="mt-3 text-[12px] text-ink-3">
-                  CDC / Public Health Image Library #973
-                </figcaption>
-              </figure>
-            </Reveal>
-          </div>
-
-          <div className="mt-24 lg:mt-32 grid md:grid-cols-3 gap-12 md:gap-10">
-            {[
-              { title: t.problem.card1Title, desc: t.problem.card1Desc, note: t.problem.card1Fact },
-              { title: t.problem.card2Title, desc: t.problem.card2Desc, note: t.problem.card2Fact },
-              { title: t.problem.card3Title, desc: t.problem.card3Desc, note: t.problem.card3Fact }
-            ].map((row, i) => (
-              <div key={i}>
-                <h3 className="font-display font-semibold text-[21px] leading-snug tracking-[-0.015em] text-ink">{stripIndex(row.title)}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{row.desc}</p>
-                <p className="mt-4 text-[13px] text-ink-3">{row.note}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. HOW IT WORKS */}
-      <section id="how-it-works" className="scroll-mt-14">
-        <div className={`${WRAP} py-28 lg:py-40`}>
-          <Reveal className="max-w-3xl">
-                        <SectionTitle>{t.howItWorks.title}</SectionTitle>
-            <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2 max-w-2xl">{t.howItWorks.desc}</p>
-          </Reveal>
-
-          <ol className="mt-20 lg:mt-28">
-            {[
-              { title: t.howItWorks.step1Title, desc: t.howItWorks.step1Desc, note: t.howItWorks.step1Tag },
-              { title: t.howItWorks.step2Title, desc: t.howItWorks.step2Desc, note: t.howItWorks.step2Tag },
-              { title: t.howItWorks.step3Title, desc: t.howItWorks.step3Desc, note: t.howItWorks.step3Tag }
-            ].map((step, i) => (
-              <li key={i} className="border-t border-rule">
-                <div className="grid lg:grid-cols-12 gap-4 lg:gap-8 py-10 lg:py-14">
-                  <div className="lg:col-span-1 font-display text-[17px] font-medium text-ink-3 tabular-nums">{i + 1}</div>
-                  <h3 className="lg:col-span-4 font-display font-semibold text-[24px] sm:text-[28px] leading-tight tracking-[-0.02em] text-ink">
-                    {stripIndex(step.title)}
-                  </h3>
-                  <div className="lg:col-start-7 lg:col-span-5">
-                    <p className="text-[17px] leading-relaxed text-ink-2">{step.desc}</p>
-                    <p className="mt-4 text-[13px] text-ink-3">{step.note}</p>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
         </div>
       </section>
 
       {/* 5. INTERACTIVE TEST & CALIBRATION BENCH */}
-      <section id="simulator" className="scroll-mt-14">
+      <section id="simulator" className="scroll-mt-[52px]">
         <div className={`${WRAP} py-28 lg:py-40`}>
 
           <div className="grid lg:grid-cols-12 gap-8 items-end">
@@ -1252,7 +1255,7 @@ export default function App() {
       </section>
 
       {/* 6. ARCHITECTURE */}
-      <section id="features" className="scroll-mt-14">
+      <section id="features" className="scroll-mt-[52px]">
         <div className={`${WRAP} py-28 lg:py-40 grid lg:grid-cols-12 gap-16 lg:gap-8`}>
           <div className="lg:col-span-4">
             <Reveal className="lg:sticky lg:top-28">
@@ -1281,7 +1284,7 @@ export default function App() {
       </section>
 
       {/* 7. TEAM */}
-      <section id="team" className="scroll-mt-14">
+      <section id="team" className="scroll-mt-[52px]">
         <div className={`${WRAP} py-28 lg:py-40`}>
           <Reveal className="max-w-3xl">
             <SectionTitle>{t.team.badge}</SectionTitle>
