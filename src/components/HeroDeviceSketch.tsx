@@ -2,11 +2,11 @@ import { motion } from 'motion/react';
 
 /**
  * Hand-drafted technical sketch of the AlcoholiCar breath module.
- * Lines draw themselves in on load.
+ * Lines draw themselves in on load; callouts fade in after.
  */
 const INK = '#f2f1ec';
 const MUTED = '#74736f';
-const ACCENT = '#e8e4da';
+const ACCENT = '#f26b1d';
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -27,6 +27,20 @@ function Line({ d, delay = 0, width = 1.4, color = INK, dash }: { d: string; del
   );
 }
 
+function Callout({ x1, y1, x2, y2, label, sub, anchor = 'start', delay }: {
+  x1: number; y1: number; x2: number; y2: number; label: string; sub: string; anchor?: 'start' | 'end'; delay: number;
+}) {
+  const tx = anchor === 'start' ? x2 + 8 : x2 - 8;
+  return (
+    <motion.g className="hidden sm:inline" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay }}>
+      <circle cx={x1} cy={y1} r={3} fill={ACCENT} />
+      <path d={`M${x1},${y1} L${x2},${y2}`} stroke={MUTED} strokeWidth={1} fill="none" />
+      <text x={tx} y={y2 - 3} textAnchor={anchor} fill={INK} fontSize="14" fontFamily="IBM Plex Mono, monospace" letterSpacing="0.04em">{label}</text>
+      <text x={tx} y={y2 + 13} textAnchor={anchor} fill={MUTED} fontSize="11" fontFamily="IBM Plex Mono, monospace" letterSpacing="0.04em">{sub}</text>
+    </motion.g>
+  );
+}
+
 export default function HeroDeviceSketch({ className = '' }: { className?: string }) {
   // Oblique projection: front face + depth offset (60, -40)
   const front = 'M192,170 H448 Q470,170 470,192 V348 Q470,370 448,370 H192 Q170,370 170,348 V192 Q170,170 192,170 Z';
@@ -34,7 +48,7 @@ export default function HeroDeviceSketch({ className = '' }: { className?: strin
   const side = 'M530,146 V306 Q530,322 514,334 L470,362';
 
   return (
-    <svg viewBox="120 100 540 300" className={className} role="img" aria-label="AlcoholiCar breath module technical sketch">
+    <svg viewBox="-90 40 850 420" className={className} role="img" aria-label="AlcoholiCar breath module technical sketch">
       <defs>
         <pattern id="grill" width="8" height="8" patternUnits="userSpaceOnUse">
           <circle cx="4" cy="4" r="1.6" fill={MUTED} />
@@ -49,6 +63,11 @@ export default function HeroDeviceSketch({ className = '' }: { className?: strin
         <circle cx="265" cy="270" r="47" fill="url(#grill)" />
         <rect x="345" y="212" width="100" height="52" rx="4" fill="#060607" />
       </motion.g>
+
+      {/* Construction lines */}
+      <Line d="M120,370 H620" color={MUTED} width={0.8} dash="3 6" delay={0.1} />
+      <Line d="M265,120 V420" color={MUTED} width={0.8} dash="3 6" delay={0.2} />
+
       {/* Body outline */}
       <Line d={front} delay={0.25} />
       <Line d={top} delay={0.45} />
@@ -72,6 +91,13 @@ export default function HeroDeviceSketch({ className = '' }: { className?: strin
       <Line d="M494,300 l12,-8 v14 l-12,8 Z" delay={1.1} width={1.2} />
       <Line d="M506,302 C560,300 580,340 640,342" delay={1.2} width={4} color="#2a2a2e" />
       <Line d="M506,302 C560,300 580,340 640,342" delay={1.2} width={1} />
+
+      {/* Callouts */}
+      <Callout x1={215} y1={235} x2={70} y2={262} label="Pt-CELL" sub="ETHANOL SENSOR" anchor="end" delay={1.8} />
+      <Callout x1={225} y1={318} x2={70} y2={352} label="NTC + ΔP" sub="ANTI-CHEAT GATE" anchor="end" delay={1.95} />
+      <Callout x1={430} y1={225} x2={600} y2={90} label="ESP32-S3" sub="LOCAL DECISION" delay={2.1} />
+      <Callout x1={517} y1={200} x2={630} y2={200} label="40A SSR" sub="TERMINAL 50" delay={2.25} />
+      <Callout x1={600} y1={334} x2={640} y2={400} label="LTE CAT-M1" sub="EMERGENCY SMS" delay={2.4} />
     </svg>
   );
 }

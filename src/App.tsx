@@ -673,7 +673,7 @@ export default function App() {
 
       {/* 2. HERO */}
       <section className="relative overflow-hidden border-b border-rule">
-        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-14 lg:py-24 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-20 items-center">
+        <div className="max-w-[96rem] mx-auto px-5 sm:px-8 lg:px-12 py-14 lg:py-24 grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-12 items-center">
           <div>
             <motion.div
               initial={{ opacity: 0 }}
