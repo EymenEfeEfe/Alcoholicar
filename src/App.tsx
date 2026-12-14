@@ -13,7 +13,7 @@ import { MenuOverlay, RevealFooter, Shutter } from './components/Chrome.tsx';
 import Segmented from './components/Segmented.tsx';
 import PointerGlow, { glowAt } from './components/PointerGlow.tsx';
 import { motion, useInView, useMotionValue, useScroll, useSpring, animate } from 'motion/react';
-import { Cursor, Magnetic, MotionNotice, SmoothScroll, scrollLock, scrollToTarget, useMotionPref, useReduced, useTurkeyTime } from './components/Experience.tsx';
+import { Cursor, Magnetic, MotionNotice, SmoothScroll, scrollLock, scrollToTarget, useBandAt, useMotionPref, useReduced, useTurkeyTime } from './components/Experience.tsx';
 import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
 import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
 
@@ -317,6 +317,10 @@ export default function App() {
   const [shutter, setShutter] = useState<string | null>(null);
   const clock = useTurkeyTime(lang === 'en' ? 'en-GB' : lang);
   const decimalSep = lang === 'de' ? ',' : '.';
+
+  // Night and day chapters: the header and the chapter rail take the colours of what is beneath them
+  const headerBand = useBandAt(() => 26);
+  const railBand = useBandAt((vh) => vh / 2);
 
   // Hero breath: 0–1 airflow for the signal line, and the press-and-hold state
   const breath = useMotionValue(0);
@@ -826,7 +830,7 @@ export default function App() {
     <div className="min-h-screen bg-paper text-ink flex flex-col font-sans">
       <a
         href="#problem"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[130] focus:px-4 focus:py-2 focus:rounded-full focus:bg-ink focus:text-black focus:text-[13px] focus:font-medium"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[130] focus:px-4 focus:py-2 focus:rounded-full focus:bg-ink focus:text-paper focus:text-[13px] focus:font-medium"
       >
         {xp.skip}
       </a>
@@ -834,12 +838,12 @@ export default function App() {
       <Cursor />
       <PointerGlow />
       <Preloader label={t.hero.metricLimitLabel} />
-      <ChapterRail chapters={navItems} active={activeSection} />
+      <ChapterRail chapters={navItems} active={activeSection} theme={railBand} />
       <Shutter cover={shutter !== null} label={shutter ?? ''} />
       <MotionNotice text={xp.notice} turnOn={xp.noticeOn} keepOff={xp.noticeKeep} />
 
       {/* 1. TOP BAR */}
-      <header className="sticky top-0 z-50 glass-bar">
+      <header data-theme={menuOpen ? 'night' : headerBand} className="sticky top-0 z-50 glass-bar">
         <div className={`${WRAP} flex items-center justify-between gap-4 h-[52px]`}>
           <a
             href="#"
@@ -848,9 +852,9 @@ export default function App() {
               setMenuOpen(false);
               scrollToTarget('top');
             }}
-            className="whitespace-nowrap shrink-0 font-display font-semibold text-[19px] sm:text-[21px] tracking-[-0.02em] text-ink"
+            className="whitespace-nowrap shrink-0 font-display font-semibold text-[19px] sm:text-[21px] tracking-[-0.02em] text-ink transition-colors duration-300"
           >
-            Alcoholi<span className="text-accent">Car</span>
+            Alcoholi<span className="text-accent transition-colors duration-300">Car</span>
           </a>
 
           <div className="flex items-center gap-5 lg:gap-8 min-w-0">
@@ -887,7 +891,7 @@ export default function App() {
               <Magnetic>
                 <a
                   href="#simulator"
-                  className="inline-flex items-center px-3.5 py-1 rounded-full bg-ink text-black text-[12px] font-medium whitespace-nowrap hover:bg-white transition-colors duration-300"
+                  className="inline-flex items-center px-3.5 py-1 rounded-full bg-ink text-paper text-[12px] font-medium whitespace-nowrap hover:bg-ink-hover transition-colors duration-300"
                 >
                   {t.nav.trySimulator}
                 </a>
@@ -938,7 +942,7 @@ export default function App() {
       />
 
       {/* 2. HERO: the measurement itself, live. No drawing of hardware that does not exist yet. */}
-      <section ref={heroRef} className="relative flex flex-col lg:min-h-[max(640px,calc(100svh-52px))]">
+      <section ref={heroRef} data-theme="night" data-band="night" className="relative bg-paper flex flex-col lg:min-h-[max(640px,calc(100svh-52px))]">
         <BreathTrace level={breath} status={simStatus} anchorRef={islandRef} />
         <div className={`${WRAP} relative z-10 w-full flex-1 flex flex-col pt-12 sm:pt-16 lg:pt-12 pb-16 lg:pb-12`}>
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-12">
@@ -969,7 +973,7 @@ export default function App() {
           <LoadIn delay={INTRO_DELAY + 0.3} className="mt-16 lg:mt-auto lg:pt-10 grid lg:grid-cols-12 gap-8">
             <div ref={islandRef} className="lg:col-start-5 lg:col-span-8 glass-surface rounded-[32px] px-6 py-6 sm:px-9 sm:py-8">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]" aria-live="polite">
-                <span className="px-2.5 py-0.5 rounded-full bg-white/[0.08] text-ink font-medium">{island.sim}</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-hair/[0.08] text-ink font-medium">{island.sim}</span>
                 <span className={heroPhase === 'measuring' ? 'text-ink' : 'text-ink-2'}>{island[heroPhase]}</span>
               </div>
               <div className="mt-4 flex items-baseline gap-3 sm:gap-4">
@@ -984,7 +988,7 @@ export default function App() {
               </div>
 
               {/* Scale from 0 to 0.25 with the 0.05 cutoff marked */}
-              <div className="mt-6 relative h-[2px] bg-[#2c2c2e]" aria-hidden="true">
+              <div className="mt-6 relative h-[2px] bg-track" aria-hidden="true">
                 <div className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${Math.min(heroValue, 0.05) / 0.25 * 100}%` }} />
                 {heroValue > 0.05 && (
                   <div className="absolute inset-y-0 bg-accent" style={{ left: '20%', width: `${(Math.min(heroValue, 0.25) - 0.05) / 0.25 * 100}%` }} />
@@ -1048,10 +1052,12 @@ export default function App() {
       </section>
 
       {/* 2a'. TICKER of the test scenarios */}
-      <Marquee items={presets.map((p) => ({ label: p.label, alarm: p.bac >= 0.05 }))} />
+      <div data-theme="night" data-band="night" className="bg-paper">
+        <Marquee items={presets.map((p) => ({ label: p.label, alarm: p.bac >= 0.05 }))} />
+      </div>
 
       {/* 2a. STATEMENT: the subtitle, lighting up word by word */}
-      <section>
+      <section data-theme="night" data-band="night" className="bg-paper">
         <div className={`${WRAP} py-32 lg:py-48`}>
           <ScrollText
             text={t.hero.subtitle}
@@ -1065,7 +1071,7 @@ export default function App() {
       </section>
 
       {/* 3. WHY IT MATTERS */}
-      <section id="problem" className="scroll-mt-[52px]">
+      <section id="problem" data-theme="night" data-band="night" className="bg-paper scroll-mt-[52px]">
         <div className={`${WRAP} pt-16`}>
           <ChapterMark n={1} />
         </div>
@@ -1106,7 +1112,7 @@ export default function App() {
       </section>
 
       {/* 4. HOW IT WORKS: one readout stays pinned while the steps pass */}
-      <section id="how-it-works" className="scroll-mt-[52px]">
+      <section id="how-it-works" data-theme="day" data-band="day" className="bg-paper scroll-mt-[52px]">
         <div className={`${WRAP} pt-28 lg:pt-40`}>
           <Reveal className="max-w-3xl">
             <ChapterMark n={2} />
@@ -1127,7 +1133,7 @@ export default function App() {
       </section>
 
       {/* 4b. KEY FIGURES: three numbers, deliberately staggered */}
-      <section>
+      <section data-theme="day" data-band="day" className="bg-paper">
         <div className={`${WRAP} py-28 lg:py-40`}>
           <dl className="grid grid-cols-1 md:grid-cols-12 gap-y-16 md:gap-x-8">
             {[
@@ -1147,7 +1153,7 @@ export default function App() {
       </section>
 
       {/* 4c. COCKPIT PHOTO / WIRING SCHEMATIC */}
-      <section>
+      <section data-theme="day" data-band="day" className="bg-paper">
         <div className={`${WRAP} py-28 lg:py-40`}>
           <div id="cockpit-plate">
             <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
@@ -1189,7 +1195,7 @@ export default function App() {
                   </figcaption>
                 </figure>
               ) : (
-                <div className="rounded-[24px] bg-panel p-3 sm:p-5">
+                <div data-theme="night" className="rounded-[24px] bg-panel p-3 sm:p-5">
                   <CockpitBlueprint
                     isRelayArmed={bacValue < 0.05}
                     bacLevel={bacValue}
@@ -1204,7 +1210,7 @@ export default function App() {
       </section>
 
       {/* 5. INTERACTIVE TEST & CALIBRATION BENCH */}
-      <section id="simulator" className="scroll-mt-[52px]">
+      <section id="simulator" data-theme="night" data-band="night" className="bg-paper scroll-mt-[52px]">
         <div className={`${WRAP} py-28 lg:py-40`}>
 
           <div className="grid lg:grid-cols-12 gap-8 items-end">
@@ -1604,7 +1610,7 @@ export default function App() {
       </section>
 
       {/* 6. ARCHITECTURE: vertical scroll moves the modules sideways */}
-      <section id="features" className="scroll-mt-[52px] py-16 lg:py-24">
+      <section id="features" data-theme="day" data-band="day" className="bg-paper scroll-mt-[52px] py-16 lg:py-24">
         <HorizontalRail
           intro={
             <div className={`${WRAP} w-full`}>
@@ -1627,7 +1633,7 @@ export default function App() {
       </section>
 
       {/* 7. TEAM */}
-      <section id="team" className="scroll-mt-[52px]">
+      <section id="team" data-theme="day" data-band="day" className="bg-paper scroll-mt-[52px]">
         <div className={`${WRAP} py-28 lg:py-40`}>
           <Reveal className="max-w-3xl">
             <ChapterMark n={5} />
@@ -1663,7 +1669,7 @@ export default function App() {
       </section>
 
       {/* 8. FAQ & UPDATES */}
-      <section>
+      <section data-theme="day" data-band="day" className="bg-paper">
         <div className={`${WRAP} py-28 lg:py-40 grid lg:grid-cols-12 gap-16 lg:gap-8`}>
           <Reveal className="lg:col-span-4">
             <SectionTitle className="!text-[clamp(2rem,3.2vw,3rem)]">{t.faq.title}</SectionTitle>
@@ -1699,7 +1705,7 @@ export default function App() {
                     placeholder={t.faq.formPlaceholder}
                     value={subscribeEmail}
                     onChange={(e) => setSubscribeEmail(e.target.value)}
-                    className="flex-1 min-w-0 px-5 py-3 rounded-full bg-[#18181a] text-ink text-[15px] placeholder:text-ink-3 border border-transparent focus:outline-none focus:border-[#4a4a4e]"
+                    className="flex-1 min-w-0 px-5 py-3 rounded-full bg-field text-ink text-[15px] placeholder:text-ink-3 border border-transparent focus:outline-none focus:border-ink-2"
                   />
                   <button type="submit" className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap shrink-0">
                     {t.faq.formBtn}
@@ -1714,7 +1720,7 @@ export default function App() {
       {/* 9. FOOTER: the page lifts off it; chapters, settings, the giant wordmark */}
       <RevealFooter>
         {(footerInView) => (
-          <div className="bg-black border-t border-white/[0.08]">
+          <div className="bg-paper border-t border-hair/[0.08]">
             <div className={`${WRAP} pt-14 sm:pt-20 grid gap-12 md:grid-cols-12`}>
               <nav aria-label={xp.chapters} className="md:col-span-6">
                 <div className="text-[13px] text-ink-2">{xp.chapters}</div>

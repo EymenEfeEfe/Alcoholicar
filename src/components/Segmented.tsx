@@ -105,7 +105,7 @@ export default function Segmented<T extends string>({
       ref={trackRef}
       role="group"
       aria-label={ariaLabel}
-      className={`relative ${fill ? 'flex w-full' : 'inline-flex'} p-1 ${round} bg-white/[0.05] border border-white/[0.06] ${className}`}
+      className={`relative ${fill ? 'flex w-full' : 'inline-flex'} p-1 ${round} bg-hair/[0.05] border border-hair/[0.06] ${className}`}
     >
       <motion.span
         aria-hidden="true"

@@ -57,7 +57,8 @@ export function MenuOverlay({
           animate={reduce ? { opacity: 1 } : { clipPath: 'inset(0 0 0% 0)' }}
           exit={reduce ? { opacity: 0 } : { clipPath: 'inset(0 0 100% 0)' }}
           transition={{ duration: reduce ? 0 : 0.6, ease: CURTAIN }}
-          className="lg:hidden fixed inset-x-0 top-[52px] bottom-0 z-[45] bg-black flex flex-col"
+          className="lg:hidden fixed inset-0 z-[45] bg-black flex flex-col pt-[52px]"
+          data-theme="night"
           data-lenis-prevent
         >
           <nav className="flex-1 overflow-y-auto px-6 sm:px-10 pt-6">
@@ -70,7 +71,7 @@ export function MenuOverlay({
                   onNavigate(it.id);
                 }}
                 aria-current={active === it.id ? 'true' : undefined}
-                className="group flex items-baseline gap-5 py-3 border-b border-white/[0.08]"
+                className="group flex items-baseline gap-5 py-3 border-b border-hair/[0.08]"
               >
                 <span className={`w-6 shrink-0 text-[13px] tabular-nums ${active === it.id ? 'text-accent' : 'text-ink-2'}`}>
                   {String(i + 1).padStart(2, '0')}
@@ -95,7 +96,7 @@ export function MenuOverlay({
               initial={reduce ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.45 }}
-              className="px-6 sm:px-10 py-6 border-t border-white/[0.08]"
+              className="px-6 sm:px-10 py-6 border-t border-hair/[0.08]"
             >
               {footer}
             </motion.div>
@@ -147,7 +148,7 @@ export function Shutter({ cover, label }: { cover: boolean; label: string }) {
  * reduced motion or when the footer is taller than the screen.
  * `children` receives whether the footer has come into view.
  */
-export function RevealFooter({ children }: { children: (inView: boolean) => React.ReactNode }) {
+export function RevealFooter({ children, theme = 'night' }: { children: (inView: boolean) => React.ReactNode; theme?: 'night' | 'day' }) {
   const reduce = useReduced();
   const holderRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLElement>(null);
@@ -176,6 +177,8 @@ export function RevealFooter({ children }: { children: (inView: boolean) => Reac
   return (
     <div
       ref={holderRef}
+      data-theme={theme}
+      data-band={theme}
       className="relative"
       style={fixed ? { height, clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)' } : undefined}
     >

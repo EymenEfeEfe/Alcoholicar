@@ -330,10 +330,10 @@ export function MotionNotice({ text, turnOn, keepOff }: { text: string; turnOn: 
 
   if (!show) return null;
   return (
-    <div role="status" className="fixed z-[90] bottom-4 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 glass-surface rounded-[22px] sm:rounded-full px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-x-5 gap-y-2 text-[13px] text-ink">
+    <div role="status" data-theme="night" className="fixed z-[90] bottom-4 inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 glass-surface rounded-[22px] sm:rounded-full px-5 py-3 flex flex-col sm:flex-row sm:items-center gap-x-5 gap-y-2 text-[13px] text-ink">
       <span className="text-ink-2">{text}</span>
       <span className="flex items-center gap-4 shrink-0">
-        <button type="button" onClick={() => setPref('full')} className="px-3.5 py-1 rounded-full bg-ink text-black font-medium hover:bg-white">
+        <button type="button" onClick={() => setPref('full')} className="px-3.5 py-1 rounded-full bg-ink text-paper font-medium hover:bg-ink-hover">
           {turnOn}
         </button>
         <button type="button" onClick={dismiss} className="text-ink-2 hover:text-ink">
@@ -355,4 +355,52 @@ export function useTurkeyTime(locale: string) {
     return () => window.clearInterval(id);
   }, []);
   return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Istanbul' }).format(now);
+}
+
+/* ------------------------------------------------------------------ */
+/* Night and day bands                                                  */
+/* ------------------------------------------------------------------ */
+
+export type Band = 'night' | 'day';
+
+/**
+ * Which band ([data-band] chapter) lies under a horizontal line across the
+ * screen, `lineY(viewportHeight)` pixels from the top. Fixed chrome (header,
+ * chapter rail) uses it to take on the colours of the chapter beneath it.
+ * An IntersectionObserver with a one-pixel root keeps this off the scroll path.
+ */
+export function useBandAt(lineY: (vh: number) => number): Band {
+  const [band, setBand] = useState<Band>('night');
+  const lineRef = useRef(lineY);
+  lineRef.current = lineY;
+
+  useEffect(() => {
+    let io: IntersectionObserver | null = null;
+    const state = new Map<Element, boolean>();
+    const setup = () => {
+      io?.disconnect();
+      const vh = window.innerHeight;
+      const y = Math.max(0, Math.min(vh - 1, Math.round(lineRef.current(vh))));
+      io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => state.set(e.target, e.isIntersecting));
+          let next: Band = 'night';
+          state.forEach((on, el) => {
+            if (on && el.isConnected) next = el.getAttribute('data-band') === 'day' ? 'day' : 'night';
+          });
+          setBand(next);
+        },
+        { rootMargin: `-${y}px 0px -${vh - y - 1}px 0px`, threshold: 0 }
+      );
+      document.querySelectorAll('[data-band]').forEach((el) => io?.observe(el));
+    };
+    setup();
+    window.addEventListener('resize', setup);
+    return () => {
+      io?.disconnect();
+      window.removeEventListener('resize', setup);
+    };
+  }, []);
+
+  return band;
 }

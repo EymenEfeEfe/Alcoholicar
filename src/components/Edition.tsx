@@ -191,7 +191,7 @@ export function Marquee({ items }: { items: { label: string; alarm?: boolean }[]
   return (
     <div
       ref={boxRef}
-      className="relative overflow-hidden border-y border-white/[0.08] py-6"
+      className="relative overflow-hidden border-y border-hair/[0.08] py-6"
       aria-hidden="true"
       onPointerEnter={() => (hovering.current = true)}
       onPointerLeave={() => (hovering.current = false)}
@@ -235,7 +235,7 @@ export function HorizontalRail({ intro, items }: { intro: React.ReactNode; items
   const panels = items.map((it, i) => (
     <article
       key={i}
-      className="shrink-0 w-[80vw] sm:w-[46vw] lg:w-[30vw] min-h-[46svh] rounded-[28px] bg-[#111113] border border-white/[0.06] p-7 sm:p-9 flex flex-col"
+      className="shrink-0 w-[80vw] sm:w-[46vw] lg:w-[30vw] min-h-[46svh] rounded-[28px] bg-card border border-hair/[0.06] p-7 sm:p-9 flex flex-col"
     >
       <h3 className="font-display font-semibold text-[clamp(1.5rem,2.2vw,2.1rem)] leading-[1.1] tracking-[-0.025em] text-ink">{it.title}</h3>
       <p className="mt-5 text-[16px] leading-relaxed text-ink-2 flex-1">{it.desc}</p>
@@ -260,7 +260,7 @@ export function HorizontalRail({ intro, items }: { intro: React.ReactNode; items
           {panels}
         </motion.div>
         <div className="mt-8 max-w-[80rem] w-full mx-auto px-6 sm:px-10 lg:px-16" aria-hidden="true">
-          <div className="h-px bg-white/[0.1]">
+          <div className="h-px bg-hair/[0.1]">
             <motion.div style={{ scaleX: progress }} className="h-full bg-ink origin-left" />
           </div>
         </div>
@@ -273,10 +273,11 @@ export function HorizontalRail({ intro, items }: { intro: React.ReactNode; items
 /* Chapter rail on the left edge of wide screens                          */
 /* ------------------------------------------------------------------ */
 
-export function ChapterRail({ chapters, active }: { chapters: { id: string; label: string }[]; active: string }) {
+export function ChapterRail({ chapters, active, theme }: { chapters: { id: string; label: string }[]; active: string; theme: 'night' | 'day' }) {
   return (
     <nav
       aria-label="Chapters"
+      data-theme={theme}
       className={`hidden xl:flex fixed left-5 top-1/2 -translate-y-1/2 z-40 flex-col gap-3 transition-opacity duration-500 ${
         active === 'features' ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
@@ -288,7 +289,7 @@ export function ChapterRail({ chapters, active }: { chapters: { id: string; labe
             <span className={`font-display text-[11px] tabular-nums transition-colors duration-300 ${on ? 'text-ink' : 'text-ink-2 group-hover:text-ink'}`}>
               {String(i + 1).padStart(2, '0')}
             </span>
-            <span className={`h-px transition-all duration-500 ${on ? 'w-8 bg-accent' : 'w-3 bg-white/25 group-hover:w-5'}`} />
+            <span className={`h-px transition-all duration-500 ${on ? 'w-8 bg-accent' : 'w-3 bg-hair/25 group-hover:w-5'}`} />
           </a>
         );
       })}

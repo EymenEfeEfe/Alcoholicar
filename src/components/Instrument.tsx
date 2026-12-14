@@ -330,7 +330,7 @@ export function HoldButton({
       }}
       onBlur={onEnd}
       onContextMenu={(e) => e.preventDefault()}
-      className="hold-btn isolate relative overflow-hidden rounded-full bg-[#1c1c1e] px-6 py-3 text-[15px] font-medium whitespace-nowrap"
+      className="hold-btn isolate relative overflow-hidden rounded-full bg-field px-6 py-3 text-[15px] font-medium whitespace-nowrap"
     >
       <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${fill}%` }} />
       <span className="relative text-white mix-blend-difference">{active ? activeLabel : label}</span>

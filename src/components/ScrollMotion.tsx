@@ -157,7 +157,7 @@ export function AnatomyScene({ steps }: { steps: Step[] }) {
             {steps.map((_, i) => (
               <span
                 key={i}
-                className={`h-[2px] flex-1 max-w-12 transition-colors duration-500 ${i === active ? 'bg-ink' : 'bg-[#333336]'}`}
+                className={`h-[2px] flex-1 max-w-12 transition-colors duration-500 ${i === active ? 'bg-ink' : 'bg-track'}`}
               />
             ))}
           </div>
