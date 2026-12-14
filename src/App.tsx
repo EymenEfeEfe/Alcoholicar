@@ -12,6 +12,7 @@ import CockpitBlueprint from './components/CockpitBlueprint.tsx';
 import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
 import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
 import { AnatomyScene, ScrollText, ZoomImage } from './components/ScrollMotion.tsx';
+import { ChapterMark, ChapterRail, GiantWordmark, HorizontalRail, INTRO_DELAY, KineticTitle, LimitScene, Marquee, Preloader } from './components/Edition.tsx';
 import Segmented from './components/Segmented.tsx';
 import PointerGlow, { glowAt } from './components/PointerGlow.tsx';
 import { motion, useInView, useReducedMotion, useScroll, useSpring, animate } from 'motion/react';
@@ -619,6 +620,8 @@ export default function App() {
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col font-sans">
       <PointerGlow />
+      <Preloader label={t.hero.metricLimitLabel} />
+      <ChapterRail chapters={navItems} active={activeSection} />
 
       {/* 1. TOP BAR */}
       <header className="sticky top-0 z-50 glass-bar">
@@ -719,13 +722,17 @@ export default function App() {
       <section className="relative flex flex-col lg:min-h-[max(640px,calc(100svh-52px))]">
         <div className={`${WRAP} w-full flex-1 flex flex-col pt-12 sm:pt-16 lg:pt-12 pb-16 lg:pb-12`}>
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-12">
-            <LoadIn>
-              <div className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.015em] text-ink-2">{t.hero.badgeStatus}</div>
-              <h1 className="mt-3 font-display font-semibold text-[clamp(2.5rem,min(5.2vw,9svh),5rem)] leading-[1.02] tracking-[-0.035em] text-ink max-w-[22ch]">
-                {t.hero.titleLine1} {t.hero.titleLine2}
-              </h1>
-            </LoadIn>
-            <LoadIn delay={0.4} className="shrink-0 lg:pb-2">
+            <div>
+              <LoadIn delay={INTRO_DELAY}>
+                <div className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.015em] text-ink-2">{t.hero.badgeStatus}</div>
+              </LoadIn>
+              <KineticTitle
+                delay={INTRO_DELAY + 0.05}
+                text={`${t.hero.titleLine1} ${t.hero.titleLine2}`}
+                className="mt-3 font-display font-semibold text-[clamp(2.5rem,min(5.2vw,9svh),5rem)] leading-[1.02] tracking-[-0.035em] text-ink max-w-[22ch]"
+              />
+            </div>
+            <LoadIn delay={INTRO_DELAY + 0.5} className="shrink-0 lg:pb-2">
               <button
                 type="button"
                 onClick={() => setShow3dSim(true)}
@@ -736,7 +743,7 @@ export default function App() {
             </LoadIn>
           </div>
 
-          <LoadIn delay={0.2} className="mt-16 lg:mt-auto lg:pt-10 grid lg:grid-cols-12 gap-8">
+          <LoadIn delay={INTRO_DELAY + 0.3} className="mt-16 lg:mt-auto lg:pt-10 grid lg:grid-cols-12 gap-8">
             <div className="lg:col-start-5 lg:col-span-8 glass-surface rounded-[32px] px-6 py-6 sm:px-9 sm:py-8">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]" aria-live="polite">
                 <span className="px-2.5 py-0.5 rounded-full bg-white/[0.08] text-ink font-medium">{island.sim}</span>
@@ -818,6 +825,9 @@ export default function App() {
         </div>
       </section>
 
+      {/* 2a'. TICKER of the test scenarios */}
+      <Marquee items={presets.map((p) => ({ label: p.label, alarm: p.bac >= 0.05 }))} />
+
       {/* 2a. STATEMENT: the subtitle, lighting up word by word */}
       <section>
         <div className={`${WRAP} py-32 lg:py-48`}>
@@ -834,12 +844,14 @@ export default function App() {
 
       {/* 3. WHY IT MATTERS */}
       <section id="problem" className="scroll-mt-[52px]">
-        <div className={`${WRAP} py-28 lg:py-40`}>
-          <Reveal>
-            <SectionTitle className="max-w-[16ch] !text-[clamp(2.5rem,6vw,5.5rem)] !leading-[1.02] !tracking-[-0.035em]">{t.problem.title}</SectionTitle>
-          </Reveal>
-
-          <figure className="mt-16 lg:mt-24 lg:w-1/2 lg:ml-auto">
+        <div className={`${WRAP} pt-16`}>
+          <ChapterMark n={1} />
+        </div>
+        <div className={WRAP}>
+          <LimitScene value={t.hero.metricLimit} caption={t.hero.metricLimitLabel} title={t.problem.title} />
+        </div>
+        <div className={`${WRAP} pb-28 lg:pb-40`}>
+          <figure className="mt-4 lg:w-1/2 lg:ml-auto">
             <ZoomImage
               src={crashPhoto}
               alt="Wrecked car after an alcohol-related crash"
@@ -875,7 +887,8 @@ export default function App() {
       <section id="how-it-works" className="scroll-mt-[52px]">
         <div className={`${WRAP} pt-28 lg:pt-40`}>
           <Reveal className="max-w-3xl">
-            <SectionTitle>{t.howItWorks.title}</SectionTitle>
+            <ChapterMark n={2} />
+            <SectionTitle className="mt-4">{t.howItWorks.title}</SectionTitle>
             <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2 max-w-2xl">{t.howItWorks.desc}</p>
           </Reveal>
           <AnatomyScene
@@ -974,7 +987,8 @@ export default function App() {
 
           <div className="grid lg:grid-cols-12 gap-8 items-end">
             <Reveal className="lg:col-span-8">
-                            <SectionTitle className="max-w-[18ch]">{t.simulator.title}</SectionTitle>
+                            <ChapterMark n={3} />
+              <SectionTitle className="mt-4 max-w-[18ch]">{t.simulator.title}</SectionTitle>
               <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2 max-w-2xl">{t.simulator.desc}</p>
             </Reveal>
             <Reveal delay={0.1} className="lg:col-span-4 lg:justify-self-end flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -1364,40 +1378,35 @@ export default function App() {
         </div>
       </section>
 
-      {/* 6. ARCHITECTURE */}
-      <section id="features" className="scroll-mt-[52px]">
-        <div className={`${WRAP} py-28 lg:py-40 grid lg:grid-cols-12 gap-16 lg:gap-8`}>
-          <div className="lg:col-span-4">
-            <Reveal className="lg:sticky lg:top-28">
-                            <SectionTitle className="!text-[clamp(2rem,3.2vw,3rem)] [hyphens:manual]">{t.features.title}</SectionTitle>
-              <p className="mt-6 text-[17px] leading-[1.55] text-ink-2">{t.features.desc}</p>
-            </Reveal>
-          </div>
-
-          <div className="lg:col-start-6 lg:col-span-7 grid sm:grid-cols-2 gap-x-12 gap-y-14 lg:pt-40">
-            {[
-              { title: t.features.feat1Title, desc: t.features.feat1Desc, tag: t.features.feat1Tag },
-              { title: t.features.feat2Title, desc: t.features.feat2Desc, tag: t.features.feat2Tag },
-              { title: t.features.feat3Title, desc: t.features.feat3Desc, tag: t.features.feat3Tag },
-              { title: t.features.feat4Title, desc: t.features.feat4Desc, tag: t.features.feat4Tag },
-              { title: t.features.feat5Title, desc: t.features.feat5Desc, tag: t.features.feat5Tag },
-              { title: t.features.feat6Title, desc: t.features.feat6Desc, tag: t.features.feat6Tag }
-            ].map((feat, idx) => (
-              <div key={idx}>
-                <h3 className="font-display font-semibold text-[19px] leading-snug tracking-[-0.015em] text-ink">{feat.title}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{feat.desc}</p>
-                <p className="mt-4 text-[13px] text-ink-3">{feat.tag}</p>
+      {/* 6. ARCHITECTURE: vertical scroll moves the modules sideways */}
+      <section id="features" className="scroll-mt-[52px] py-16 lg:py-24">
+        <HorizontalRail
+          intro={
+            <div className={`${WRAP} w-full`}>
+              <ChapterMark n={4} />
+              <div className="mt-4 grid lg:grid-cols-12 gap-6 items-end">
+                <SectionTitle className="lg:col-span-7 !text-[clamp(2rem,4vw,3.75rem)]">{t.features.title}</SectionTitle>
+                <p className="lg:col-start-9 lg:col-span-4 text-[15px] leading-[1.55] text-ink-2">{t.features.desc}</p>
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
+          }
+          items={[
+            { title: t.features.feat1Title, desc: t.features.feat1Desc, tag: t.features.feat1Tag },
+            { title: t.features.feat2Title, desc: t.features.feat2Desc, tag: t.features.feat2Tag },
+            { title: t.features.feat3Title, desc: t.features.feat3Desc, tag: t.features.feat3Tag },
+            { title: t.features.feat4Title, desc: t.features.feat4Desc, tag: t.features.feat4Tag },
+            { title: t.features.feat5Title, desc: t.features.feat5Desc, tag: t.features.feat5Tag },
+            { title: t.features.feat6Title, desc: t.features.feat6Desc, tag: t.features.feat6Tag }
+          ]}
+        />
       </section>
 
       {/* 7. TEAM */}
       <section id="team" className="scroll-mt-[52px]">
         <div className={`${WRAP} py-28 lg:py-40`}>
           <Reveal className="max-w-3xl">
-            <SectionTitle>{t.team.badge}</SectionTitle>
+            <ChapterMark n={5} />
+            <SectionTitle className="mt-4">{t.team.badge}</SectionTitle>
             <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2">{t.team.desc}</p>
           </Reveal>
 
@@ -1477,7 +1486,10 @@ export default function App() {
         </div>
       </section>
 
-      {/* 9. FOOTER */}
+      {/* 9. FOOTER with the giant wordmark */}
+      <div className="overflow-hidden px-4 sm:px-8 pt-24 pb-6">
+        <GiantWordmark />
+      </div>
       <footer className="border-t border-white/[0.08]">
         <div className={`${WRAP} py-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6 text-[13px]`}>
           <div className="font-display font-semibold text-[15px] text-ink">
