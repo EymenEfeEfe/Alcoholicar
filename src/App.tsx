@@ -1133,7 +1133,7 @@ export default function App() {
       </section>
 
       {/* 4b. KEY FIGURES: three numbers, deliberately staggered */}
-      <section data-theme="day" data-band="day" className="bg-paper">
+      <section data-theme="day" data-tone="deep" data-band="day" className="bg-paper">
         <div className={`${WRAP} py-28 lg:py-40`}>
           <dl className="grid grid-cols-1 md:grid-cols-12 gap-y-16 md:gap-x-8">
             {[
@@ -1610,7 +1610,7 @@ export default function App() {
       </section>
 
       {/* 6. ARCHITECTURE: vertical scroll moves the modules sideways */}
-      <section id="features" data-theme="day" data-band="day" className="bg-paper scroll-mt-[52px] py-16 lg:py-24">
+      <section id="features" data-theme="day" data-tone="deep" data-band="day" className="bg-paper scroll-mt-[52px] py-16 lg:py-24">
         <HorizontalRail
           intro={
             <div className={`${WRAP} w-full`}>
@@ -1669,7 +1669,7 @@ export default function App() {
       </section>
 
       {/* 8. FAQ & UPDATES */}
-      <section data-theme="day" data-band="day" className="bg-paper">
+      <section data-theme="day" data-tone="deep" data-band="day" className="bg-paper">
         <div className={`${WRAP} py-28 lg:py-40 grid lg:grid-cols-12 gap-16 lg:gap-8`}>
           <Reveal className="lg:col-span-4">
             <SectionTitle className="!text-[clamp(2rem,3.2vw,3rem)]">{t.faq.title}</SectionTitle>
