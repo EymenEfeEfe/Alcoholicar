@@ -16,7 +16,7 @@
   --color-card: #111113;
   --color-field: #18181a;
   --color-track: #2c2c2e;
-  --color-ink-hover: #ffffff;
+  --color-ink-hover: #fbfbfc;
   --color-line-strong: #3a3a3d;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
@@ -52,33 +52,47 @@
   --color-card: #111113;
   --color-field: #18181a;
   --color-track: #2c2c2e;
-  --color-ink-hover: #ffffff;
+  --color-ink-hover: #fbfbfc;
   --color-line-strong: #3a3a3d;
   color: var(--color-ink);
 }
 [data-theme='day'] {
-  --color-paper: #f5f5f7;
-  --color-paper-2: #ebebed;
+  /* Grey-white paper, never pure white; cards a shade lighter, fields a shade darker */
+  --color-paper: #ebebed;
+  --color-paper-2: #e1e1e4;
   --color-ink: #000000;
-  --color-ink-2: #6e6e73;
-  --color-ink-3: #6e6e73;
-  --color-rule: #d2d2d7;
-  --color-accent: #c8302a;
-  --color-panel: #ffffff;
-  --color-panel-2: #e8e8ed;
+  --color-ink-2: #5f5f64;
+  --color-ink-3: #5f5f64;
+  --color-rule: #cbcbcf;
+  --color-accent: #bf2c26;
+  --color-panel: #f3f3f5;
+  --color-panel-2: #e1e1e4;
   --color-hair: #000000;
-  --color-card: #ffffff;
-  --color-field: #e8e8ed;
-  --color-track: #d2d2d7;
+  --color-card: #f3f3f5;
+  --color-field: #dedee1;
+  --color-track: #cbcbcf;
   --color-ink-hover: #2c2c2e;
-  --color-line-strong: #c7c7cc;
-  --glass-bar: rgba(245, 245, 247, 0.74);
+  --color-line-strong: #bcbcc1;
+  --glass-bar: rgba(235, 235, 237, 0.78);
   --glass-bar-edge: rgba(0, 0, 0, 0.08);
-  --glass-fill: rgba(255, 255, 255, 0.62);
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 14px 36px rgba(0, 0, 0, 0.08);
-  --thumb-fill: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.86) 100%);
-  --thumb-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.14);
+  --glass-fill: rgba(243, 243, 245, 0.64);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 14px 36px rgba(0, 0, 0, 0.08);
+  --thumb-fill: linear-gradient(180deg, #f6f6f8 0%, rgba(243, 243, 245, 0.9) 100%);
+  --thumb-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07), 0 4px 14px rgba(0, 0, 0, 0.14);
   color: var(--color-ink);
+}
+/* A deeper grey for alternate day sections, so neighbouring day chapters get a soft edge */
+[data-theme='day'][data-tone='deep'] {
+  --color-paper: #e1e1e4;
+  --color-paper-2: #d8d8dc;
+  --color-ink-2: #5f5f64;
+  --color-ink-3: #5f5f64;
+  --color-accent: #b8291f;
+  --color-panel: #ebebed;
+  --color-card: #ebebed;
+  --color-field: #d5d5d9;
+  --color-track: #c3c3c8;
+  --color-rule: #c3c3c8;
 }
 
 @layer base {
