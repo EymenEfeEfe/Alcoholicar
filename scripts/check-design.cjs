@@ -41,10 +41,13 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); console.log(`${ok ? 'P
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(URL, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(2600);
   const menuBtn = page.getByLabel('Toggle navigation menu');
   await menuBtn.click();
-  check(await page.locator('header nav').last().isVisible(), 'mobil menü açılıyor');
+  await page.waitForTimeout(700);
+  check(await page.locator('#site-menu').isVisible(), 'mobil menü açılıyor');
   await menuBtn.click();
+  await page.waitForTimeout(700);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('#cockpit-plate button', { hasText: 'Wiring Schematic' }).click();
   await page.waitForTimeout(300);
@@ -60,7 +63,7 @@ const check = (ok, msg) => { if (!ok) failures.push(msg); console.log(`${ok ? 'P
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/sim3d.png` });
   await page.locator('button[title]').filter({ has: page.locator('svg.lucide-x') }).first().click();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1300);
   check((await page.locator('canvas').count()) === canvasBefore, '3D simülatör kapanıyor');
   check(errors.length === 0, `etkileşimde sayfa hatası yok ${errors.join(' | ')}`);
 

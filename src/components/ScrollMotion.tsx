@@ -4,11 +4,11 @@ import {
   animate,
   motion,
   useMotionValueEvent,
-  useReducedMotion,
   useScroll,
   useTransform,
   type MotionValue,
 } from 'motion/react';
+import { useReduced } from './Experience.tsx';
 
 const EASE = [0.25, 0.1, 0.25, 1] as const;
 
@@ -23,7 +23,7 @@ function Word({ progress, range, children }: { progress: MotionValue<number>; ra
 
 export function ScrollText({ text, className = '' }: { text: string; className?: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.5'] });
   if (reduce) return <p className={className}>{text}</p>;
   const words = text.split(' ');
@@ -45,11 +45,16 @@ export function ScrollText({ text, className = '' }: { text: string; className?:
 
 export function ZoomImage({ src, alt, className = '', imgClassName = '' }: { src: string; alt: string; className?: string; imgClassName?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] });
   const scale = useTransform(scrollYProgress, [0, 1], [1.12, 1]);
+  // The frame opens from a narrower window to its full size as it arrives.
+  const clipPath = useTransform(scrollYProgress, (p) => {
+    const k = 1 - Math.max(0, Math.min(1, p / 0.85));
+    return `inset(${(9 * k).toFixed(2)}% ${(7 * k).toFixed(2)}% ${(9 * k).toFixed(2)}% ${(7 * k).toFixed(2)}% round 24px)`;
+  });
   return (
-    <div ref={ref} className={`overflow-hidden ${className}`}>
+    <motion.div ref={ref} style={reduce ? undefined : { clipPath }} className={`overflow-hidden ${className}`}>
       <motion.img
         src={src}
         alt={alt}
@@ -57,7 +62,7 @@ export function ZoomImage({ src, alt, className = '', imgClassName = '' }: { src
         style={reduce ? undefined : { scale }}
         className={`w-full h-full object-cover grayscale ${imgClassName}`}
       />
-    </div>
+    </motion.div>
   );
 }
 
@@ -72,7 +77,7 @@ export type ReadoutSpec = { value: number; from?: number; decimals: number; unit
 export type Step = { title: string; desc: string; note: string; readout: ReadoutSpec };
 
 function Readout({ r }: { r: ReadoutSpec }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   const start = r.from ?? 0;
   const [v, setV] = useState(reduce ? r.value : start);
   useEffect(() => {
@@ -118,7 +123,7 @@ function StepText({ step, index, total }: { step: Step; index: number; total: nu
 
 export function AnatomyScene({ steps }: { steps: Step[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   const [active, setActive] = useState(0);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
@@ -152,7 +157,7 @@ export function AnatomyScene({ steps }: { steps: Step[] }) {
             {steps.map((_, i) => (
               <span
                 key={i}
-                className={`h-[2px] flex-1 max-w-12 transition-colors duration-500 ${i === active ? 'bg-ink' : 'bg-[#333336]'}`}
+                className={`h-[2px] flex-1 max-w-12 transition-colors duration-500 ${i === active ? 'bg-ink' : 'bg-track'}`}
               />
             ))}
           </div>

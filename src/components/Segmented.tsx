@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { useReduced } from './Experience.tsx';
 import { glowAt } from './PointerGlow.tsx';
 
 /**
@@ -41,7 +42,7 @@ export default function Segmented<T extends string>({
   /** Gather the pointer light around the chosen option. */
   glow?: boolean;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   const trackRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const left = useMotionValue(0);
@@ -104,7 +105,7 @@ export default function Segmented<T extends string>({
       ref={trackRef}
       role="group"
       aria-label={ariaLabel}
-      className={`relative ${fill ? 'flex w-full' : 'inline-flex'} p-1 ${round} bg-white/[0.05] border border-white/[0.06] ${className}`}
+      className={`relative ${fill ? 'flex w-full' : 'inline-flex'} p-1 ${round} bg-hair/[0.05] border border-hair/[0.06] ${className}`}
     >
       <motion.span
         aria-hidden="true"
