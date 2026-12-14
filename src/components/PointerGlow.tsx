@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { useReduced } from './Experience.tsx';
 
 /**
  * A faint light that follows the mouse across the whole page, and a short,
  * brighter gathering of light around a control when it is used (see glowAt).
- * Off on touch screens and with prefers-reduced-motion. Pointer updates go
+ * Off on touch screens and with reduced motion. Pointer updates go
  * straight to CSS variables once per frame, so React never re-renders on them.
  */
 
@@ -19,14 +20,17 @@ export function glowAt(el: Element | null) {
 export default function PointerGlow() {
   const ref = useRef<HTMLDivElement>(null);
   const focusRef = useRef<HTMLDivElement>(null);
+  const reduced = useReduced();
 
   useEffect(() => {
     const el = ref.current;
     const focus = focusRef.current;
     if (!el || !focus) return;
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!fine.matches || reduced.matches) return;
+    if (!fine.matches || reduced) {
+      el.style.opacity = '0';
+      return;
+    }
 
     let frame = 0;
     let x = 0;
@@ -71,7 +75,7 @@ export default function PointerGlow() {
       window.removeEventListener('blur', onLeave);
       window.removeEventListener(EVENT, onFocusGlow);
     };
-  }, []);
+  }, [reduced]);
 
   return (
     <>

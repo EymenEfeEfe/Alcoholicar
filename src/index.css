@@ -19,7 +19,6 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -40,6 +39,8 @@
   code, pre, .font-mono {
     font-family: var(--font-mono);
   }
+
+  [tabindex='-1']:focus { outline: none; }
 
   :focus-visible {
     outline: 2px solid var(--color-ink);
@@ -99,12 +100,30 @@
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Ticker */
-@keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+/* Native smooth anchor scrolling only when the smooth scroller is not running */
+html[data-motion='full']:not(.lenis) { scroll-behavior: smooth; }
+
+/* Custom cursor (fine pointers, full motion only) */
+html.has-cursor,
+html.has-cursor * { cursor: none !important; }
+html.has-cursor :is(input:not([type='range']):not([type='button']):not([type='submit']), textarea, [contenteditable='true']) { cursor: text !important; }
+.cursor-layer { position: fixed; left: 0; top: 0; z-index: 200; pointer-events: none; }
+.cursor-blend { mix-blend-mode: difference; }
+.cursor-dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 999px; background: #fff; }
+.cursor-ring {
+  position: absolute; left: 0; top: 0; translate: -50% -50%;
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.75);
 }
-.marquee-track { animation: marquee 42s linear infinite; }
+
+/* Press-and-hold control: no text selection, callout or scrolling while held */
+.hold-btn { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Impairment scene: the drifting of a drunk gaze, scaled by --k (0 sober, 1 at the limit) */
+@keyframes impair-sway {
+  0%, 100% { transform: translate3d(calc(var(--k, 0) * -10px), calc(var(--k, 0) * 3px), 0) rotate(calc(var(--k, 0) * -0.6deg)); }
+  50% { transform: translate3d(calc(var(--k, 0) * 10px), calc(var(--k, 0) * -3px), 0) rotate(calc(var(--k, 0) * 0.6deg)); }
+}
+.impair-sway { animation: impair-sway 3.4s ease-in-out infinite; will-change: transform; }
 
 /* Soft light under the mouse, across the whole page */
 .pointer-glow {
@@ -248,12 +267,11 @@
   background: var(--color-ink-3);
 }
 
-/* Respect reduced-motion: stop every CSS animation and smooth scrolling */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+/* Reduced motion (the visitor's choice, or else their system setting): stop CSS animation */
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

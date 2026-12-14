@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { useReduced } from './Experience.tsx';
 import { glowAt } from './PointerGlow.tsx';
 
 /**
@@ -41,7 +42,7 @@ export default function Segmented<T extends string>({
   /** Gather the pointer light around the chosen option. */
   glow?: boolean;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   const trackRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const left = useMotionValue(0);

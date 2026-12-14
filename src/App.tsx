@@ -1,23 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Menu, X as CloseIcon } from 'lucide-react';
 import { translations, Language } from './locales.ts';
+import { xpCopy } from './copy.ts';
+import CockpitBlueprint from './components/CockpitBlueprint.tsx';
+import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
+import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
+import { AnatomyScene, ScrollText, ZoomImage } from './components/ScrollMotion.tsx';
+import { ChapterMark, ChapterRail, GiantWordmark, HorizontalRail, INTRO_DELAY, KineticTitle, Marquee, Preloader } from './components/Edition.tsx';
+import { ImpairmentScene } from './components/Impairment.tsx';
+import { BreathTrace, HoldButton, Odometer } from './components/Instrument.tsx';
+import { MenuOverlay, RevealFooter, Shutter } from './components/Chrome.tsx';
+import Segmented from './components/Segmented.tsx';
+import PointerGlow, { glowAt } from './components/PointerGlow.tsx';
+import { motion, useInView, useMotionValue, useScroll, useSpring, animate } from 'motion/react';
+import { Cursor, Magnetic, MotionNotice, SmoothScroll, scrollLock, scrollToTarget, useMotionPref, useReduced, useTurkeyTime } from './components/Experience.tsx';
+import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
+import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
+
+// Three.js and the simulator load only when someone opens it (the shutter covers the wait).
+const CarSimulator3D = React.lazy(() => import('./components/CarSimulator3D.tsx'));
 
 const PAGE_TITLES: Record<Language, string> = {
   en: 'AlcoholiCar — Smart Ignition Interlock & Safety System',
   tr: 'AlcoholiCar — Akıllı Marş Kilidi & Güvenlik Sistemi',
   de: 'AlcoholiCar — Intelligente Alkohol-Wegfahrsperre & Sicherheitssystem',
 };
-import CarSimulator3D from './components/CarSimulator3D.tsx';
-import CockpitBlueprint from './components/CockpitBlueprint.tsx';
-import EmergencyPhoneMock from './components/EmergencyPhoneMock.tsx';
-import ReflexBrakingGame from './components/ReflexBrakingGame.tsx';
-import { AnatomyScene, ScrollText, ZoomImage } from './components/ScrollMotion.tsx';
-import { ChapterMark, ChapterRail, GiantWordmark, HorizontalRail, INTRO_DELAY, KineticTitle, LimitScene, Marquee, Preloader } from './components/Edition.tsx';
-import Segmented from './components/Segmented.tsx';
-import PointerGlow, { glowAt } from './components/PointerGlow.tsx';
-import { motion, useInView, useReducedMotion, useScroll, useSpring, animate } from 'motion/react';
-import crashPhoto from './assets/images/drunk_crash_cdc_phil_973.webp';
-import cockpitRealPhoto from './assets/images/real_cockpit_interior_1792699063777.jpg';
 
 // Web Audio API Synthesizer with mechanical relay snap, starter motor crank & failed solenoid sounds
 class AudioSynth {
@@ -171,6 +178,44 @@ class AudioSynth {
     osc.start();
     osc.stop(this.ctx.currentTime + 0.04);
   }
+
+  // Soft band-passed noise while the blow control is held; returns a stop function
+  startBreath() {
+    if (!this.enabled) return () => {};
+    this.init();
+    if (!this.ctx) return () => {};
+    const ctx = this.ctx;
+    const length = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.Q.value = 0.8;
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    band.frequency.setValueAtTime(650, now);
+    band.frequency.linearRampToValueAtTime(1250, now + 2);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.045, now + 0.25);
+    src.connect(band);
+    band.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    let stopped = false;
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      const t = ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      src.stop(t + 0.2);
+    };
+  }
 }
 
 const synth = new AudioSynth();
@@ -180,7 +225,7 @@ const WRAP = 'max-w-[80rem] mx-auto px-6 sm:px-10 lg:px-16';
 
 /** Text and blocks rise a few pixels into place once, when they scroll into view. */
 function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div
@@ -197,7 +242,7 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
 
 /** First-screen content: plays once on page load instead of waiting for a scroll. */
 function LoadIn({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   if (reduce) return <div className={className}>{children}</div>;
   return (
     <motion.div
@@ -215,7 +260,7 @@ function LoadIn({ children, delay = 0, className = '' }: { children: React.React
 function CountUp({ value }: { value: string }) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
-  const reduce = useReducedMotion();
+  const reduce = useReduced();
   const match = value.match(/\d+(?:[.,]\d+)?/);
   const [shown, setShown] = useState(value);
   useEffect(() => {
@@ -237,11 +282,15 @@ function CountUp({ value }: { value: string }) {
 const stripIndex = (s: string) => s.replace(/^\s*\d+\.\s*/, '');
 
 
-function SectionTitle({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+/** Section heading whose words rise out of a mask when it scrolls into view. */
+function SectionTitle({ children, className = '' }: { children: string; className?: string }) {
   return (
-    <h2 className={`font-display font-semibold text-[clamp(2.1rem,4.6vw,4rem)] leading-[1.06] tracking-[-0.03em] text-ink ${className}`}>
-      {children}
-    </h2>
+    <KineticTitle
+      as="h2"
+      trigger="view"
+      text={children}
+      className={`font-display font-semibold text-[clamp(2.1rem,4.6vw,4rem)] leading-[1.06] tracking-[-0.03em] text-ink ${className}`}
+    />
   );
 }
 
@@ -259,8 +308,25 @@ export default function App() {
   const [selectedPreset, setSelectedPreset] = useState<string>('sober');
 
   const [show3dSim, setShow3dSim] = useState<boolean>(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
   const [heroViewMode, setHeroViewMode] = useState<'photo' | 'blueprint'>('photo');
+
+  // Interactive layer: copy, motion preference, the shutter into the 3D simulator
+  const xp = xpCopy[lang];
+  const { reduced, setPref } = useMotionPref();
+  const [shutter, setShutter] = useState<string | null>(null);
+  const clock = useTurkeyTime(lang === 'en' ? 'en-GB' : lang);
+  const decimalSep = lang === 'de' ? ',' : '.';
+
+  // Hero breath: 0–1 airflow for the signal line, and the press-and-hold state
+  const breath = useMotionValue(0);
+  const heroRef = useRef<HTMLElement>(null);
+  const islandRef = useRef<HTMLDivElement>(null);
+  const holdRef = useRef({ raf: 0, active: false, progress: 0, last: 0, shown: -1 });
+  const stopBreathSound = useRef<() => void>(() => {});
+  const [holding, setHolding] = useState(false); // finger or key is down
+  const [holdLive, setHoldLive] = useState(false); // the hold sample is filling or draining
+  const [holdHint, setHoldHint] = useState(false);
 
   // Drink Estimator State
   const [drinksCount, setDrinksCount] = useState<number>(2);
@@ -318,7 +384,7 @@ export default function App() {
   }, []);
 
   // Thin reading-progress line under the top bar
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReduced();
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, { stiffness: 220, damping: 40, restDelta: 0.001 });
 
@@ -353,11 +419,30 @@ export default function App() {
     synth.playTick();
   };
 
+  // One verdict for every way of taking a sample: button, hold, microphone
+  const finishTest = () => {
+    setIsTesting(false);
+    breath.set(0);
+    if (intakeMode === 'cheat_balloon') {
+      setSimStatus('cheat_blocked');
+      synth.playLockoutAlert();
+      return;
+    }
+    if (bacValue < 0.05) {
+      setSimStatus('passed');
+      synth.playSuccessIgnition();
+    } else {
+      setSimStatus('locked');
+      synth.playLockoutAlert();
+    }
+  };
+
   const runSimulationTest = () => {
     if (isTesting) return;
     setIsTesting(true);
     setSimStatus('testing');
     setTestProgress(0);
+    breath.set(1);
     synth.playRelayClick();
 
     let current = 0;
@@ -371,30 +456,86 @@ export default function App() {
 
       if (current >= 100) {
         clearInterval(interval);
-        setIsTesting(false);
-        if (intakeMode === 'cheat_balloon') {
-          setSimStatus('cheat_blocked');
-          synth.playLockoutAlert();
-          return;
-        }
-        const isSafe = bacValue < 0.05;
-        if (isSafe) {
-          setSimStatus('passed');
-          synth.playSuccessIgnition();
-        } else {
-          setSimStatus('locked');
-          synth.playLockoutAlert();
-        }
+        finishTest();
       }
     }, 65);
   };
 
+  // Press and hold: two seconds of steady "breath" fill the sample; letting go early drains it.
+  const HOLD_MS = 2000;
+  const startHold = () => {
+    const h = holdRef.current;
+    if (h.active || (isTesting && h.raf === 0)) return;
+    micCleanupRef.current?.();
+    h.active = true;
+    h.last = performance.now();
+    setHolding(true);
+    setHoldLive(true);
+    setHoldHint(false);
+    setIsTesting(true);
+    setSimStatus('testing');
+    synth.playRelayClick();
+    stopBreathSound.current = synth.startBreath();
+
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - h.last);
+      h.last = now;
+      h.progress = h.active ? Math.min(100, h.progress + (dt / HOLD_MS) * 100) : Math.max(0, h.progress - (dt / 380) * 100);
+      breath.set(h.active ? 0.65 + 0.35 * (h.progress / 100) : h.progress / 100);
+      const shown = Math.round(h.progress / 2) * 2;
+      if (shown !== h.shown) {
+        h.shown = shown;
+        setTestProgress(shown);
+      }
+      if (h.progress >= 100) {
+        h.raf = 0;
+        h.active = false;
+        h.progress = 0;
+        h.shown = -1;
+        setHolding(false);
+        setHoldLive(false);
+        stopBreathSound.current();
+        finishTest();
+        return;
+      }
+      if (!h.active && h.progress <= 0) {
+        h.raf = 0;
+        h.shown = -1;
+        breath.set(0);
+        setHoldLive(false);
+        setIsTesting(false);
+        setSimStatus('idle');
+        setTestProgress(0);
+        return;
+      }
+      h.raf = requestAnimationFrame(tick);
+    };
+    cancelAnimationFrame(h.raf);
+    h.raf = requestAnimationFrame(tick);
+  };
+
+  const endHold = () => {
+    const h = holdRef.current;
+    if (!h.active) return;
+    h.active = false;
+    setHolding(false);
+    stopBreathSound.current();
+    if (h.progress < 100) setHoldHint(true);
+  };
+
+  useEffect(() => () => cancelAnimationFrame(holdRef.current.raf), []);
+
   // Real Microphone Blow Test using Web Audio API
   const startMicBlowTest = async () => {
     if (isMicListening) {
+      // Stopped by hand before the sample was complete: back to waiting.
       micCleanupRef.current?.();
+      setIsTesting(false);
+      setSimStatus('idle');
+      setTestProgress(0);
       return;
     }
+    if (isTesting) return;
 
     setMicNotice(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -436,6 +577,7 @@ export default function App() {
         audioCtx.close().catch(() => {});
         setIsMicListening(false);
         setMicAirflowLevel(0);
+        breath.set(0);
         micCleanupRef.current = null;
       };
       micCleanupRef.current = cleanup;
@@ -450,6 +592,7 @@ export default function App() {
         const avg = sum / 62;
         const normalized = Math.min(100, Math.round((avg / 95) * 100));
         setMicAirflowLevel(normalized);
+        breath.set(normalized / 100);
 
         if (avg > 24) {
           progress = Math.min(100, progress + 1.15);
@@ -461,20 +604,7 @@ export default function App() {
 
         if (progress >= 100) {
           cleanup();
-          setIsTesting(false);
-          if (intakeMode === 'cheat_balloon') {
-            setSimStatus('cheat_blocked');
-            synth.playLockoutAlert();
-            return;
-          }
-          const isSafe = bacValue < 0.05;
-          if (isSafe) {
-            setSimStatus('passed');
-            synth.playSuccessIgnition();
-          } else {
-            setSimStatus('locked');
-            synth.playLockoutAlert();
-          }
+          finishTest();
           return;
         }
 
@@ -575,6 +705,13 @@ export default function App() {
   // Quick Fix #3: Reset panel AND reset BAC slider back to 0.00%
   const handleResetSimulator = () => {
     micCleanupRef.current?.();
+    cancelAnimationFrame(holdRef.current.raf);
+    holdRef.current = { raf: 0, active: false, progress: 0, last: 0, shown: -1 };
+    stopBreathSound.current();
+    setHolding(false);
+    setHoldLive(false);
+    setHoldHint(false);
+    breath.set(0);
     setSimStatus('idle');
     setTestProgress(0);
     setIsTesting(false);
@@ -617,16 +754,102 @@ export default function App() {
   ];
   const isAlarm = simStatus === 'locked' || simStatus === 'cheat_blocked';
 
+  // Into and out of the 3D simulator behind a shutter; the page underneath stays still meanwhile
+  const shutterTimers = useRef<number[]>([]);
+  const runShutter = (label: string, swap: () => void) => {
+    if (reduced) {
+      swap();
+      return;
+    }
+    shutterTimers.current.forEach(clearTimeout);
+    setShutter(label);
+    shutterTimers.current = [
+      window.setTimeout(swap, 640),
+      window.setTimeout(() => setShutter(null), 860),
+    ];
+  };
+  const preloadSim = () => {
+    void import('./components/CarSimulator3D.tsx');
+  };
+  // Fetch the simulator quietly once the page has settled, so opening it is instant.
+  useEffect(() => {
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+    const id = window.setTimeout(() => (idle ? idle(preloadSim) : preloadSim()), 6000);
+    return () => window.clearTimeout(id);
+  }, []);
+  const openSim = () => {
+    preloadSim();
+    setMenuOpen(false);
+    runShutter(t.simulator.experience3dBtn, () => setShow3dSim(true));
+  };
+  const closeSim = () => runShutter('AlcoholiCar', () => setShow3dSim(false));
+  useEffect(() => () => shutterTimers.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    if (!show3dSim) return;
+    scrollLock.add('sim');
+    return () => scrollLock.remove('sim');
+  }, [show3dSim]);
+
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const navigateTo = (id: string) => {
+    setMenuOpen(false);
+    scrollLock.remove('menu');
+    requestAnimationFrame(() => scrollToTarget(`#${id}`));
+  };
+
+  const motionToggle = (
+    <Segmented
+      size="sm"
+      ariaLabel={xp.animations}
+      value={reduced ? 'off' : 'on'}
+      onChange={(v: 'on' | 'off') => setPref(v === 'on' ? 'full' : 'reduced')}
+      options={[
+        { value: 'on', label: xp.on },
+        { value: 'off', label: xp.off }
+      ]}
+    />
+  );
+  const soundToggle = (
+    <Segmented
+      size="sm"
+      ariaLabel={xp.sound}
+      value={soundEnabled ? 'on' : 'off'}
+      onChange={(v: 'on' | 'off') => setSoundEnabled(v === 'on')}
+      options={[
+        { value: 'on', label: xp.on },
+        { value: 'off', label: xp.off }
+      ]}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-paper text-ink flex flex-col font-sans">
+      <a
+        href="#problem"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[130] focus:px-4 focus:py-2 focus:rounded-full focus:bg-ink focus:text-black focus:text-[13px] focus:font-medium"
+      >
+        {xp.skip}
+      </a>
+      <SmoothScroll />
+      <Cursor />
       <PointerGlow />
       <Preloader label={t.hero.metricLimitLabel} />
       <ChapterRail chapters={navItems} active={activeSection} />
+      <Shutter cover={shutter !== null} label={shutter ?? ''} />
+      <MotionNotice text={xp.notice} turnOn={xp.noticeOn} keepOff={xp.noticeKeep} />
 
       {/* 1. TOP BAR */}
       <header className="sticky top-0 z-50 glass-bar">
         <div className={`${WRAP} flex items-center justify-between gap-4 h-[52px]`}>
-          <a href="#" className="whitespace-nowrap shrink-0 font-display font-semibold text-[19px] sm:text-[21px] tracking-[-0.02em] text-ink">
+          <a
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              setMenuOpen(false);
+              scrollToTarget('top');
+            }}
+            className="whitespace-nowrap shrink-0 font-display font-semibold text-[19px] sm:text-[21px] tracking-[-0.02em] text-ink"
+          >
             Alcoholi<span className="text-accent">Car</span>
           </a>
 
@@ -660,21 +883,26 @@ export default function App() {
               options={(['en', 'tr', 'de'] as Language[]).map((l) => ({ value: l, label: <span className="uppercase">{l}</span> }))}
             />
 
-            <a
-              href="#simulator"
-              className="hidden sm:inline-flex items-center px-3.5 py-1 rounded-full bg-ink text-black text-[12px] font-medium whitespace-nowrap hover:bg-white transition-colors duration-300"
-            >
-              {t.nav.trySimulator}
-            </a>
+            <div className="hidden sm:block">
+              <Magnetic>
+                <a
+                  href="#simulator"
+                  className="inline-flex items-center px-3.5 py-1 rounded-full bg-ink text-black text-[12px] font-medium whitespace-nowrap hover:bg-white transition-colors duration-300"
+                >
+                  {t.nav.trySimulator}
+                </a>
+              </Magnetic>
+            </div>
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => setMenuOpen((o) => !o)}
               className="lg:hidden p-1.5 -mr-1.5 text-ink"
               aria-label="Toggle navigation menu"
-              aria-expanded={mobileMenuOpen}
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
             >
-              {mobileMenuOpen ? <CloseIcon className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {menuOpen ? <CloseIcon className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
@@ -684,43 +912,35 @@ export default function App() {
           className="absolute left-0 right-0 bottom-0 h-[2px] bg-accent origin-left"
           style={{ scaleX: reduceMotion ? scrollYProgress : smoothProgress }}
         />
-
-        {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-white/[0.08] glass-bar">
-            <div className={`${WRAP} py-6`}>
-              <nav className="flex flex-col">
-                {navItems.map((item) => (
-                  <a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    onClick={() => setMobileMenuOpen(false)}
-                    aria-current={activeSection === item.id ? 'true' : undefined}
-                    className={`py-3 text-[24px] font-display font-semibold tracking-[-0.02em] ${
-                      activeSection === item.id ? 'text-ink' : 'text-ink-2'
-                    }`}
-                  >
-                    {item.label}
-                  </a>
-                ))}
-              </nav>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setShow3dSim(true);
-                }}
-                className="btn-primary mt-6 px-5 py-2.5 text-[15px] font-medium"
-              >
-                {t.simulator.experience3dBtn}
-              </button>
-            </div>
-          </div>
-        )}
       </header>
 
+      <MenuOverlay
+        open={menuOpen}
+        label={xp.menu}
+        items={navItems}
+        active={activeSection}
+        onNavigate={navigateTo}
+        onClose={closeMenu}
+        footer={
+          <div className="flex flex-col gap-5">
+            <button type="button" onClick={openSim} className="btn-primary self-start px-5 py-2.5 text-[15px] font-medium">
+              {t.simulator.experience3dBtn}
+            </button>
+            <div className="flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-2">
+              <span className="flex items-center gap-3">
+                {xp.animations}
+                {motionToggle}
+              </span>
+              <span className="tabular-nums">{xp.clock(clock)}</span>
+            </div>
+          </div>
+        }
+      />
+
       {/* 2. HERO: the measurement itself, live. No drawing of hardware that does not exist yet. */}
-      <section className="relative flex flex-col lg:min-h-[max(640px,calc(100svh-52px))]">
-        <div className={`${WRAP} w-full flex-1 flex flex-col pt-12 sm:pt-16 lg:pt-12 pb-16 lg:pb-12`}>
+      <section ref={heroRef} className="relative flex flex-col lg:min-h-[max(640px,calc(100svh-52px))]">
+        <BreathTrace level={breath} status={simStatus} anchorRef={islandRef} />
+        <div className={`${WRAP} relative z-10 w-full flex-1 flex flex-col pt-12 sm:pt-16 lg:pt-12 pb-16 lg:pb-12`}>
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-12">
             <div>
               <LoadIn delay={INTRO_DELAY}>
@@ -733,30 +953,33 @@ export default function App() {
               />
             </div>
             <LoadIn delay={INTRO_DELAY + 0.5} className="shrink-0 lg:pb-2">
-              <button
-                type="button"
-                onClick={() => setShow3dSim(true)}
-                className="btn-secondary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
-              >
-                {t.simulator.experience3dBtn}
-              </button>
+              <Magnetic>
+                <button
+                  type="button"
+                  onClick={openSim}
+                 
+                  className="btn-secondary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
+                >
+                  {t.simulator.experience3dBtn}
+                </button>
+              </Magnetic>
             </LoadIn>
           </div>
 
           <LoadIn delay={INTRO_DELAY + 0.3} className="mt-16 lg:mt-auto lg:pt-10 grid lg:grid-cols-12 gap-8">
-            <div className="lg:col-start-5 lg:col-span-8 glass-surface rounded-[32px] px-6 py-6 sm:px-9 sm:py-8">
+            <div ref={islandRef} className="lg:col-start-5 lg:col-span-8 glass-surface rounded-[32px] px-6 py-6 sm:px-9 sm:py-8">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]" aria-live="polite">
                 <span className="px-2.5 py-0.5 rounded-full bg-white/[0.08] text-ink font-medium">{island.sim}</span>
                 <span className={heroPhase === 'measuring' ? 'text-ink' : 'text-ink-2'}>{island[heroPhase]}</span>
               </div>
               <div className="mt-4 flex items-baseline gap-3 sm:gap-4">
-                <span
+                <Odometer
+                  value={heroValue}
+                  sep={decimalSep}
                   className={`font-display font-semibold tabular-nums leading-[0.86] tracking-[-0.055em] text-[clamp(5.5rem,min(15vw,21svh),13.5rem)] transition-colors duration-500 ${
                     heroAlarm ? 'text-accent' : heroPhase === 'waiting' ? 'text-ink-2' : 'text-ink'
                   }`}
-                >
-                  {heroValue.toFixed(2)}
-                </span>
+                />
                 <span className="font-display text-[clamp(1rem,1.6vw,1.5rem)] font-medium text-ink-2">% BAC</span>
               </div>
 
@@ -794,19 +1017,15 @@ export default function App() {
                     { value: 'impaired', label: '0.08%' }
                   ]}
                 />
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    glowAt(e.currentTarget);
-                    runSimulationTest();
-                  }}
-                  disabled={isTesting}
-                  className={`px-6 py-3 rounded-full text-[15px] font-medium whitespace-nowrap transition-colors duration-300 ${
-                    isTesting ? 'bg-[#18181a] text-ink-2 cursor-not-allowed' : 'bg-ink text-black hover:bg-white'
-                  }`}
-                >
-                  {isTesting ? t.simulator.analyzingBtn : t.simulator.breatheBtn}
-                </button>
+                <HoldButton
+                  progress={holdLive ? testProgress : 0}
+                  active={holding}
+                  label={xp.hold}
+                  activeLabel={xp.holding}
+                  describedBy="hold-hint"
+                  onStart={startHold}
+                  onEnd={endHold}
+                />
                 <button
                   type="button"
                   onClick={(e) => {
@@ -820,6 +1039,9 @@ export default function App() {
                     : lang === 'tr' ? 'Mikrofona üfle' : lang === 'de' ? 'Ins Mikrofon pusten' : 'Blow into your microphone'}
                 </button>
               </div>
+              <p id="hold-hint" aria-live="polite" className={holdHint ? 'mt-4 text-[13px] text-ink' : 'sr-only'}>
+                {holdHint ? xp.tooShort : xp.holdHint}
+              </p>
             </div>
           </LoadIn>
         </div>
@@ -848,7 +1070,7 @@ export default function App() {
           <ChapterMark n={1} />
         </div>
         <div className={WRAP}>
-          <LimitScene value={t.hero.metricLimit} caption={t.hero.metricLimitLabel} title={t.problem.title} />
+          <ImpairmentScene copy={xp.impair} title={t.problem.title} sep={decimalSep} />
         </div>
         <div className={`${WRAP} pb-28 lg:pb-40`}>
           <figure className="mt-4 lg:w-1/2 lg:ml-auto">
@@ -992,13 +1214,16 @@ export default function App() {
               <p className="mt-6 text-[17px] sm:text-[19px] leading-[1.55] text-ink-2 max-w-2xl">{t.simulator.desc}</p>
             </Reveal>
             <Reveal delay={0.1} className="lg:col-span-4 lg:justify-self-end flex flex-wrap items-center gap-x-6 gap-y-3">
-              <button
-                type="button"
-                onClick={() => setShow3dSim(true)}
-                className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
-              >
-                {t.simulator.experience3dBtn}
-              </button>
+              <Magnetic>
+                <button
+                  type="button"
+                  onClick={openSim}
+                 
+                  className="btn-primary px-6 py-3 text-[15px] font-medium whitespace-nowrap"
+                >
+                  {t.simulator.experience3dBtn}
+                </button>
+              </Magnetic>
               <button
                 type="button"
                 onClick={() => setSoundEnabled(!soundEnabled)}
@@ -1486,37 +1711,71 @@ export default function App() {
         </div>
       </section>
 
-      {/* 9. FOOTER with the giant wordmark */}
-      <div className="overflow-hidden px-4 sm:px-8 pt-24 pb-6">
-        <GiantWordmark />
-      </div>
-      <footer className="border-t border-white/[0.08]">
-        <div className={`${WRAP} py-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6 text-[13px]`}>
-          <div className="font-display font-semibold text-[15px] text-ink">
-            Alcoholi<span className="text-accent">Car</span>
+      {/* 9. FOOTER: the page lifts off it; chapters, settings, the giant wordmark */}
+      <RevealFooter>
+        {(footerInView) => (
+          <div className="bg-black border-t border-white/[0.08]">
+            <div className={`${WRAP} pt-14 sm:pt-20 grid gap-12 md:grid-cols-12`}>
+              <nav aria-label={xp.chapters} className="md:col-span-6">
+                <div className="text-[13px] text-ink-2">{xp.chapters}</div>
+                <ul className="mt-4">
+                  {navItems.map((item, i) => (
+                    <li key={item.id}>
+                      <a
+                        href={`#${item.id}`}
+                        className="group flex items-baseline gap-4 py-1.5 font-display font-semibold text-[clamp(1.25rem,2vw,1.6rem)] tracking-[-0.02em] text-ink hover:text-ink-2 transition-colors duration-300"
+                      >
+                        <span className="w-6 shrink-0 text-[12px] font-medium tabular-nums text-ink-2 group-hover:text-accent transition-colors duration-300">
+                          {String(i + 1).padStart(2, '0')}
+                        </span>
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <div className="md:col-start-8 md:col-span-5 flex flex-col gap-4 text-[13px]">
+                <div className="text-ink-2">{xp.settings}</div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-ink">{xp.animations}</span>
+                  {motionToggle}
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-ink">{xp.sound}</span>
+                  {soundToggle}
+                </div>
+                <div className="pt-2 text-ink-2 tabular-nums">{xp.clock(clock)}</div>
+              </div>
+            </div>
+            <div className="overflow-hidden px-4 sm:px-8 pt-10 sm:pt-14">
+              <GiantWordmark play={footerInView} />
+            </div>
+            <div className={`${WRAP} py-6 flex flex-wrap items-center justify-between gap-4 text-[13px] text-ink-3`}>
+              <span>
+                © {new Date().getFullYear()} {t.footer.copyright}
+              </span>
+              <Magnetic>
+                <button type="button" onClick={() => scrollToTarget('top')} className="py-1 text-ink hover:text-ink-2 transition-colors duration-300">
+                  {xp.backToTop}
+                </button>
+              </Magnetic>
+            </div>
           </div>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2 text-ink-3">
-            <a href="#problem" className="hover:text-ink-2 transition-colors duration-300">{t.nav.problem}</a>
-            <a href="#how-it-works" className="hover:text-ink-2 transition-colors duration-300">{t.nav.howItWorks}</a>
-            <a href="#simulator" className="hover:text-ink-2 transition-colors duration-300">{t.nav.simulator}</a>
-            <a href="#team" className="hover:text-ink-2 transition-colors duration-300">{t.nav.team}</a>
-          </nav>
-          <div className="text-ink-3">
-            © {new Date().getFullYear()} {t.footer.copyright}
-          </div>
-        </div>
-      </footer>
+        )}
+      </RevealFooter>
 
       {/* 3D Car & Cockpit Simulator Modal */}
       {show3dSim && (
+        <React.Suspense fallback={<div className="fixed inset-0 z-50 bg-black" aria-hidden="true" />}>
         <CarSimulator3D
           initialBac={bacValue}
           lang={lang}
           t={t}
-          onClose={() => setShow3dSim(false)}
+          onClose={closeSim}
           soundEnabled={soundEnabled}
           onToggleSound={() => setSoundEnabled(!soundEnabled)}
         />
+        </React.Suspense>
       )}
 
     </div>
