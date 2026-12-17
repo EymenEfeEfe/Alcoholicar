@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView } from 'motion/react';
-import { scrollLock, useReduced } from './Experience.tsx';
+import { scrollLock, scrollToY, useReduced } from './Experience.tsx';
 import { CURTAIN, EASE } from './Edition.tsx';
 
 /**
@@ -185,6 +185,76 @@ export function RevealFooter({ children, theme = 'night' }: { children: (inView:
       <footer ref={innerRef} className={fixed ? 'fixed inset-x-0 bottom-0' : ''}>
         {children(inView || reduce)}
       </footer>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Presentation mode: full screen, arrow keys step through the page     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One step moves a screen down, but never past the start of the next
+ * chapter, so pinned scenes play through and every chapter starts clean.
+ * Arrow keys, Page Up/Down and Space step; Esc leaves.
+ */
+export function PresentMode({ on, onExit, hint }: { on: boolean; onExit: () => void; hint: string }) {
+  const [pos, setPos] = useState({ n: 1, total: 1 });
+
+  useEffect(() => {
+    if (!on) return;
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    const header = 52;
+    const starts = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-band]')].map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY - header));
+    const update = () => {
+      const s = starts();
+      const i = s.filter((y) => y <= window.scrollY + 4).length;
+      setPos({ n: Math.max(1, i), total: s.length });
+    };
+    const go = (dir: 1 | -1) => {
+      const y = window.scrollY;
+      const step = window.innerHeight - header;
+      const s = starts();
+      let target: number;
+      if (dir > 0) {
+        const next = s.find((t) => t > y + 4);
+        target = next !== undefined ? Math.min(y + step, next) : y + step;
+      } else {
+        const prev = [...s].reverse().find((t) => t < y - 4);
+        target = prev !== undefined ? Math.max(y - step, prev) : 0;
+      }
+      scrollToY(Math.max(0, target));
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(e.key)) {
+        e.preventDefault();
+        go(1);
+      } else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) {
+        e.preventDefault();
+        go(-1);
+      } else if (e.key === 'Escape') onExit();
+    };
+    const onFs = () => {
+      if (!document.fullscreenElement) onExit();
+    };
+    update();
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', update, { passive: true });
+    document.addEventListener('fullscreenchange', onFs);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', update);
+      document.removeEventListener('fullscreenchange', onFs);
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    };
+  }, [on, onExit]);
+
+  if (!on) return null;
+  return (
+    <div data-theme="night" role="status" className="fixed z-[95] bottom-4 right-4 glass-surface rounded-full px-4 py-2 text-[13px] text-ink tabular-nums flex items-center gap-3">
+      <span>{pos.n} / {pos.total}</span>
+      <span className="text-ink-2">{hint}</span>
     </div>
   );
 }

@@ -404,3 +404,9 @@ export function useBandAt(lineY: (vh: number) => number): Band {
 
   return band;
 }
+
+/** Scroll to a pixel offset: eased through the smooth scroller when it runs. */
+export function scrollToY(y: number) {
+  if (lenis) lenis.scrollTo(y, { duration: 1.1, force: true });
+  else window.scrollTo({ top: y });
+}
