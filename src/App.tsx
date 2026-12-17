@@ -9,7 +9,7 @@ import { AnatomyScene, ScrollText, ZoomImage } from './components/ScrollMotion.t
 import { ChapterMark, ChapterRail, GiantWordmark, HorizontalRail, INTRO_DELAY, KineticTitle, Marquee, Preloader } from './components/Edition.tsx';
 import { ImpairmentScene } from './components/Impairment.tsx';
 import { BreathTrace, HoldButton, Odometer } from './components/Instrument.tsx';
-import { MenuOverlay, RevealFooter, Shutter } from './components/Chrome.tsx';
+import { MenuOverlay, PresentMode, RevealFooter, Shutter } from './components/Chrome.tsx';
 import Segmented from './components/Segmented.tsx';
 import PointerGlow, { glowAt } from './components/PointerGlow.tsx';
 import { motion, useInView, useMotionValue, useScroll, useSpring, animate } from 'motion/react';
@@ -795,6 +795,13 @@ export default function App() {
   }, [show3dSim]);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const [presenting, setPresenting] = useState(false);
+  const exitPresent = useCallback(() => setPresenting(false), []);
+  const startPresent = () => {
+    setMenuOpen(false);
+    setPresenting(true);
+    scrollToTarget('top');
+  };
   const navigateTo = (id: string) => {
     setMenuOpen(false);
     scrollLock.remove('menu');
@@ -840,6 +847,7 @@ export default function App() {
       <Preloader label={t.hero.metricLimitLabel} />
       <ChapterRail chapters={navItems} active={activeSection} theme={railBand} />
       <Shutter cover={shutter !== null} label={shutter ?? ''} />
+      <PresentMode on={presenting} onExit={exitPresent} hint={xp.presentHint} />
       <MotionNotice text={xp.notice} turnOn={xp.noticeOn} keepOff={xp.noticeKeep} />
 
       {/* 1. TOP BAR */}
@@ -1750,6 +1758,9 @@ export default function App() {
                   <span className="text-ink">{xp.sound}</span>
                   {soundToggle}
                 </div>
+                <button type="button" onClick={startPresent} className="hidden lg:inline-flex self-start mt-1 px-4 py-1.5 rounded-full border border-hair/[0.2] text-ink hover:border-hair/[0.5] transition-colors duration-300">
+                  {xp.present}
+                </button>
                 <div className="pt-2 text-ink-2 tabular-nums">{xp.clock(clock)}</div>
               </div>
             </div>

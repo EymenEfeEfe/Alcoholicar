@@ -17,6 +17,8 @@ export type XpCopy = {
   noticeKeep: string;
   clock: (time: string) => string;
   backToTop: string;
+  present: string;
+  presentHint: string;
   chapters: string;
   settings: string;
   skip: string;
@@ -46,6 +48,8 @@ export const xpCopy: Record<Language, XpCopy> = {
     noticeKeep: 'Keep them off',
     clock: (time) => `${time} in Türkiye`,
     backToTop: 'Back to top',
+    present: 'Presentation mode',
+    presentHint: 'Arrow keys to move, Esc to exit',
     chapters: 'Chapters',
     settings: 'Settings',
     skip: 'Skip to content',
@@ -77,6 +81,8 @@ export const xpCopy: Record<Language, XpCopy> = {
     noticeKeep: 'Kapalı kalsın',
     clock: (time) => `Türkiye'de saat ${time}`,
     backToTop: 'Başa dön',
+    present: 'Sunum modu',
+    presentHint: 'Ok tuşlarıyla ilerle, çıkmak için Esc',
     chapters: 'Bölümler',
     settings: 'Ayarlar',
     skip: 'İçeriğe geç',
@@ -108,6 +114,8 @@ export const xpCopy: Record<Language, XpCopy> = {
     noticeKeep: 'Aus lassen',
     clock: (time) => `${time} Uhr in der Türkei`,
     backToTop: 'Nach oben',
+    present: 'Präsentationsmodus',
+    presentHint: 'Pfeiltasten zum Blättern, Esc zum Beenden',
     chapters: 'Kapitel',
     settings: 'Einstellungen',
     skip: 'Zum Inhalt springen',
